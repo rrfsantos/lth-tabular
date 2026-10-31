@@ -1,0 +1,26 @@
+# Uma configuração = um experimento. run.py lê este arquivo e salva um JSON em results/.
+conjunto: electricity        # nome no benchmark de Grinsztajn et al. (suítes 297 a 300 do OpenML)
+metodo: imp                  # imp | reinicializacao | mascara_aleatoria | densa_estreita | xgboost | random_forest
+semente: 0
+
+dados:
+  max_treino: 10000          # protocolo do benchmark: treino truncado em 10 mil linhas
+  frac_treino: 0.7           # 70% treino; os 30% restantes divididos em validação (30%) e teste (70%)
+  frac_validacao: 0.3
+  atributos_ruido: 0.0       # H4: fração de atributos gaussianos somados (0.5 = +50%)
+
+modelo:
+  ocultas: [512, 256, 128]
+  ativacao: relu
+
+treino:
+  otimizador: adam
+  taxa: 0.001
+  batch: 512
+  max_iteracoes: 20000
+  avaliar_a_cada: 200
+
+poda:
+  rodadas: 15                # até Pm ≈ 3,5%
+  taxa_oculta: 0.20          # por rodada, camadas ocultas
+  taxa_saida: 0.10           # por rodada, camada de saída
