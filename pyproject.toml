@@ -13,3 +13,5 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["rede: testes que precisam de internet (rode com -m rede)"]
+addopts = "-m 'not rede'"
