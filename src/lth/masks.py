@@ -31,7 +31,7 @@ def podar_por_magnitude(rede_treinada, mascara, taxa_oculta=0.20, taxa_saida=0.1
     saida = nome_saida(rede_treinada)
     nova = {}
     for n, w in pesos_podaveis(rede_treinada).items():
-        m = mascara[n]
+        m = mascara[n].to(w.device)  # a máscara pode estar no CPU e a rede na GPU
         vivos = w[m.bool()].abs()
         taxa = taxa_saida if n == saida else taxa_oculta
         k = int(round(taxa * vivos.numel()))
@@ -68,5 +68,5 @@ def salvar_mascara(mascara, caminho):
 
 
 def carregar_mascara(caminho, dispositivo="cpu"):
-    m = torch.load(caminho, map_location=dispositivo)
+    m = torch.load(caminho, map_location=dispositivo, weights_only=True)
     return {k: v.float().to(dispositivo) for k, v in m.items()}
