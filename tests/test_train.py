@@ -28,7 +28,7 @@ def test_treino_aprende():
     d, cfg = dados_sinteticos(), config_pequena()
     rede = nova_rede(6, (16, 8), 2, semente=0)
     _, resumo, hist = treinar(rede, mascara_cheia(rede), d, cfg)
-    assert resumo["acc_teste_es"] > 0.9
+    assert resumo["acc_val_es"] > 0.9
     assert resumo["iteracoes"] == 300 and len(hist) == 6
     assert resumo["Pm"] == 1.0
 
@@ -72,3 +72,51 @@ def test_imp_retoma_sem_treinar_de_novo(tmp_path, monkeypatch):
     monkeypatch.setattr(imp, "treinar", nao_pode_treinar)
     segunda = imp.rodar_imp(cfg, d, raiz=tmp_path, log=lambda *_: None)
     assert [r["Pm"] for r in segunda] == pytest.approx([r["Pm"] for r in primeira])
+
+
+# ------------------------------------------------------------------ v4: o treino nunca lê o teste
+def test_treino_nao_le_o_teste():
+    d, cfg = dados_sinteticos(), config_pequena()
+    d = {k: v for k, v in d.items() if not k.endswith("_teste")}   # sem o teste nos dados: não pode ser lido
+    rede = nova_rede(6, (16, 8), 2, semente=0)
+    _, resumo, hist = treinar(rede, mascara_cheia(rede), d, cfg)
+    assert not any("teste" in k for k in resumo) and all(not any("teste" in k for k in p) for p in hist)
+
+
+def test_pesos_do_melhor_ponto_sao_gravados_e_a_rede_volta_com_os_finais(tmp_path):
+    from lth.registro import conferir_arquivo
+    from lth.train import avaliar, carregar_pesos
+    d, cfg = dados_sinteticos(), config_pequena()
+    cfg["treino"]["max_iteracoes"] = 600
+    rede = nova_rede(6, (16, 8), 2, semente=0)
+    m = podar_por_magnitude(rede, mascara_cheia(rede), 0.8, 0.5)   # esparsa: pesos gravados em formato esparso
+    rede, resumo, hist = treinar(rede, m, d, cfg, salvar_pesos_em=tmp_path / "pesos_es_00.pt")
+    X, y = torch.as_tensor(d["X_val"]), torch.as_tensor(d["y_val"])
+    assert avaliar(rede, X, y)[1] == pytest.approx(hist[-1]["acc_val"])   # pesos finais
+    assert resumo["sha256_pesos_es"] == conferir_arquivo(tmp_path / "pesos_es_00.pt")
+    melhor = nova_rede(6, (16, 8), 2, semente=5)
+    melhor.load_state_dict(carregar_pesos(tmp_path / "pesos_es_00.pt"))
+    assert avaliar(melhor, X, y)[1] == pytest.approx(resumo["acc_val_es"])   # pesos do melhor ponto
+    assert resumo["acc_val_es"] == max(hist, key=lambda p: -p["perda_val"])["acc_val"]
+
+
+def test_diagnostico_de_saidas_detecta_previsao_constante():
+    from lth.train import diagnostico_saidas
+    rede = nova_rede(6, (16, 8), 2, semente=0)
+    with torch.no_grad():
+        for p in rede.parameters():
+            p.zero_()
+        rede.rede[-1].bias[1] = 1.0                       # sempre a classe 1
+    diag = diagnostico_saidas(rede, torch.randn(100, 6))
+    assert diag["fracao_classe_mais_prevista"] == 1.0 and diag["desvio_margem"] == pytest.approx(0, abs=1e-6)
+
+
+def test_neuronios_inativos_por_camada():
+    from lth.masks import mascara_cheia as cheia
+    d, cfg = dados_sinteticos(), config_pequena()
+    rede = nova_rede(6, (16, 8), 2, semente=0)
+    m = cheia(rede)
+    m["rede.0.weight"].zero_()                     # nenhuma entrada chega à 1ª camada oculta
+    _, resumo, _ = treinar(rede, m, d, cfg)
+    assert len(resumo["neuronios_inativos"]) == 2
+    assert all(0 <= f <= 1 for f in resumo["neuronios_inativos"])

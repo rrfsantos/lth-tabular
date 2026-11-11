@@ -56,6 +56,25 @@ def mascara_aleatoria(mascara_ref, semente):
     return nova
 
 
+def mascara_religada(mascara_ref, semente):
+    # Controle exploratório "religado": em cada camada, o mesmo número de pesos da referência, sorteados só
+    # entre os neurônios que a referência mantém ligados (linhas e colunas com alguma conexão viva). Mantém
+    # QUAIS neurônios a poda usa e embaralha AS CONEXÕES entre eles.
+    g = torch.Generator().manual_seed(20_000 + semente)
+    nova = {}
+    for n, m in mascara_ref.items():
+        mb = m.bool().cpu()
+        k = int(mb.sum().item())
+        linhas = mb.any(1).nonzero().flatten()
+        colunas = mb.any(0).nonzero().flatten()
+        permitidas = (linhas[:, None] * m.shape[1] + colunas[None, :]).flatten()
+        idx = permitidas[torch.randperm(len(permitidas), generator=g)[:k]]
+        flat = torch.zeros(m.numel())
+        flat[idx] = 1
+        nova[n] = flat.view_as(m).to(m.device)
+    return nova
+
+
 def fracao_restante(mascara):
     # Pm = ||m||_0 / |theta|, contando pesos (não neurônios).
     vivos = sum(m.sum().item() for m in mascara.values())
