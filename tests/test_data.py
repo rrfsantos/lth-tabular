@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from lth.data import carregar_conjunto, dividir, somar_atributos_ruido
+from lth.data import carregar_conjunto, carregar_dados, dividir, sementes, somar_atributos_ruido
 
 
 def dados_falsos(n=20_000, d=5, semente=0):
@@ -58,6 +58,28 @@ def test_somar_atributos_ruido_sem_ruido():
     X = np.zeros((3, 4), dtype=np.float32)
     X2, idx = somar_atributos_ruido(X, 0.0, semente=0)
     assert X2 is X and len(idx) == 0
+
+
+def test_sementes_separadas_com_padroes():
+    assert sementes({"semente": 3}) == {"divisao": 0, "inicializacao": 3, "ruido": 0}
+    assert sementes({"semente": 3, "semente_divisao": 1, "semente_ruido": 7}) == \
+        {"divisao": 1, "inicializacao": 3, "ruido": 7}
+
+
+def test_carregar_dados_separa_sementes_de_divisao_e_ruido(monkeypatch):
+    rng = np.random.default_rng(0)
+    X = rng.standard_normal((3000, 4)).astype(np.float32)
+    y = (X[:, 0] > 0).astype(np.int64)
+    import lth.data
+    monkeypatch.setattr(lth.data, "baixar_openml", lambda nome: (X, y))
+    base = {"conjunto": "sintetico", "semente": 0, "atributos_ruido": 1.0}
+    a = carregar_dados(base)
+    b = carregar_dados({**base, "semente": 4})                  # outra inicialização: dados idênticos
+    c = carregar_dados({**base, "semente_ruido": 1})            # outro ruído: mesmas linhas, ruído diferente
+    assert np.array_equal(a["X_treino"], b["X_treino"])
+    assert np.array_equal(a["y_treino"], c["y_treino"])
+    assert np.array_equal(a["X_treino"][:, :4], c["X_treino"][:, :4])
+    assert not np.array_equal(a["X_treino"][:, 4:], c["X_treino"][:, 4:])
 
 
 @pytest.mark.rede

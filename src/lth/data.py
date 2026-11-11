@@ -5,6 +5,7 @@
 #   - os 30% restantes divididos em validação (30%) e teste (70%), cada um truncado em 50.000 linhas;
 #   - alvo binarizado e balanceado, faltantes removidos: já vem feito nas versões do OpenML abaixo.
 # A mesma semente de divisão vale para todos os métodos, então todos veem exatamente as mesmas linhas.
+# sementes(config) separa as sementes de divisão, inicialização e ruído; carregar_dados(config) usa as três.
 
 import numpy as np
 
@@ -109,6 +110,35 @@ def carregar_conjunto(nome, semente_divisao=0, max_treino=10_000, frac_treino=0.
         "n_atributos": X.shape[1],
         "n_classes": int(len(np.unique(y))),
     }
+
+
+def sementes(config):
+    # Três sementes independentes (recomendação do parecer):
+    #   divisao       : quais linhas vão para treino, validação e teste (fixa entre as 5 sementes);
+    #   inicializacao : pesos iniciais theta_0 (é a "semente" do experimento, a pasta s<semente>);
+    #   ruido         : colunas gaussianas da H4 (fixa entre as 5 sementes, para variar só a inicialização).
+    return {
+        "divisao": int(config.get("semente_divisao", 0)),
+        "inicializacao": int(config["semente"]),
+        "ruido": int(config.get("semente_ruido", 0)),
+    }
+
+
+def carregar_dados(config, **kw):
+    # Carrega o conjunto exatamente como a configuração manda (sementes, ruído, normalização, truncamento).
+    # É a forma recomendada nos notebooks e scripts: a assinatura de configuração (lth.registro) confere
+    # que os dados passados ao treino são estes.
+    s = sementes(config)
+    dados_cfg = config.get("dados", {})
+    return carregar_conjunto(
+        config["conjunto"],
+        semente_divisao=s["divisao"],
+        atributos_ruido=config.get("atributos_ruido", 0.0),
+        semente_ruido=s["ruido"],
+        max_treino=dados_cfg.get("max_treino", 10_000),
+        normalizacao=dados_cfg.get("normalizacao", "quantil"),
+        **kw,
+    )
 
 
 if __name__ == "__main__":
