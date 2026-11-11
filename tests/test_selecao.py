@@ -3,7 +3,9 @@ import pytest
 
 from lth.data import carregar_conjunto
 from lth.registro import ConfiguracaoDiferente
-from lth.selecao import com_taxa, escolher_taxa
+import pandas as pd
+
+from lth.selecao import EMPATE, com_taxa, decidir_taxa, escolher_taxa
 
 SILENCIO = dict(log=lambda *_: None)
 
@@ -58,3 +60,27 @@ def test_com_taxa_congela_e_confere_o_conjunto():
 def test_selecao_so_sem_ruido(tmp_path):
     with pytest.raises(ValueError, match="sem ruído"):
         escolher_taxa({**config_pequena(), "atributos_ruido": 1.0}, dados_sinteticos(), raiz=tmp_path, **SILENCIO)
+
+
+def test_desempate_fica_com_a_menor_taxa():
+    # Os números do piloto v4 no electricity: 3e-4 fica a 0,0028 da melhor (empate) e 1e-3 a 0,0053 (fora).
+    tabela = pd.DataFrame({"taxa": [3e-4, 1e-3, 3e-3], "acc_val": [0.8046, 0.8021, 0.8074]})
+    taxa, empatadas = decidir_taxa(tabela)
+    assert taxa == 3e-4 and empatadas == [3e-4, 3e-3]
+
+
+def test_vence_a_melhor_quando_a_diferenca_passa_do_empate():
+    tabela = pd.DataFrame({"taxa": [3e-4, 1e-3, 3e-3], "acc_val": [0.790, 0.800, 0.812]})
+    taxa, empatadas = decidir_taxa(tabela)
+    assert taxa == 3e-3 and empatadas == [3e-3]
+
+
+def test_limite_do_empate_e_inclusivo():
+    tabela = pd.DataFrame({"taxa": [1e-3, 3e-3], "acc_val": [0.800, 0.800 + EMPATE]})
+    assert decidir_taxa(tabela)[0] == 1e-3
+
+
+def test_escolha_registra_criterio_e_empatadas(tmp_path):
+    d = dados_sinteticos()
+    e = escolher_taxa(config_pequena(), d, grade=(1e-3,), sementes_sel=(100,), raiz=tmp_path, **SILENCIO)
+    assert e["empatadas"] == [1e-3] and "menor taxa" in e["criterio"]

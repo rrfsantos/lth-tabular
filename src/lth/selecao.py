@@ -8,8 +8,10 @@
 #     (max_iteracoes, avaliar_a_cada, sem paciência), nos dados SEM ruído;
 #   - sementes de inicialização da seleção: SEMENTES = (100, 101), separadas das sementes de avaliação
 #     (0 a 4), para que a escolha não use as inicializações avaliadas depois;
-#   - critério: maior acurácia média de validação no ponto de early stopping; empate (diferença menor que
-#     EMPATE) fica com a menor perda média de validação;
+#   - critério: maior acurácia média de validação no ponto de early stopping. As taxas a até EMPATE (0,005)
+#     da melhor contam como empate, e entre elas vence a MENOR taxa (a mais conservadora), como no critério 3
+#     do Apêndice G.2 de Frankle e Carbin (2019). EMPATE fica acima da variação típica entre as 2 sementes de
+#     seleção (até cerca de 0,007 no piloto v4), para que a escolha não seja decidida pelo acaso;
 #   - o conjunto de teste não é lido (o treino nunca lê o teste);
 #   - o custo (iterações e segundos) é registrado.
 #
@@ -28,7 +30,7 @@ from lth.train import treinar
 
 GRADE = (3e-4, 1e-3, 3e-3)
 SEMENTES = (100, 101)
-EMPATE = 0.001
+EMPATE = 0.005   # diferença de acurácia de validação tratada como empate
 
 
 def pasta_selecao(config, raiz="."):
@@ -39,7 +41,16 @@ def _assinatura(config, dados, grade, sementes_sel):
     cfg = {**config, "semente": 0, "atributos_ruido": 0.0}   # a semente de avaliação não participa
     return assinatura(cfg, "selecao_taxa", dados,
                       extra={"grade": [float(t) for t in grade], "sementes_selecao": list(sementes_sel),
-                             "criterio": "acc_val_es média; empate < %g: perda_val_es média" % EMPATE})
+                             "criterio": "acc_val_es média; empate <= %g: menor taxa" % EMPATE})
+
+
+def decidir_taxa(tabela, empate=EMPATE):
+    # Regra de decisão, separada do treino para poder ser testada sozinha.
+    # tabela: uma linha por taxa, com a coluna acc_val (média entre as sementes de seleção).
+    # Devolve (taxa escolhida, lista das taxas empatadas com a melhor).
+    melhor = tabela["acc_val"].max()
+    empatadas = sorted(float(t) for t in tabela.loc[tabela["acc_val"] >= melhor - empate - 1e-12, "taxa"])
+    return empatadas[0], empatadas
 
 
 def escolher_taxa(config, dados, grade=GRADE, sementes_sel=SEMENTES, dispositivo="cpu", raiz=".", retomar=True,
@@ -77,16 +88,16 @@ def escolher_taxa(config, dados, grade=GRADE, sementes_sel=SEMENTES, dispositivo
     tabela = (t.groupby("taxa").agg(acc_val=("acc_val_es", "mean"), perda_val=("perda_val_es", "mean"),
                                      iteracao_es=("iteracao_early_stopping", "mean"))
               .reset_index())
-    melhor_acc = tabela["acc_val"].max()
-    empatadas = tabela[tabela["acc_val"] >= melhor_acc - EMPATE]
-    taxa = float(empatadas.sort_values("perda_val").iloc[0]["taxa"])
+    taxa, empatadas = decidir_taxa(tabela)
     escolha = {"conjunto": config["conjunto"], "taxa": taxa, "tabela": tabela.to_dict("records"),
+               "empatadas": empatadas, "criterio": f"empate <= {EMPATE:g} na acurácia de validação: menor taxa",
                "grade": [float(g) for g in grade], "sementes_selecao": list(sementes_sel),
                "iteracoes": int(t["iteracoes"].sum()), "segundos": float(t["segundos"].sum()),
                "treinos": len(t)}
     carimbar(escolha, assin, raiz)
     (pasta / "escolha.json").write_text(json.dumps(escolha, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(f"{config['conjunto']}: taxa escolhida {taxa:g} ({len(t)} treinos, {escolha['segundos'] / 60:.1f} min)")
+    log(f"{config['conjunto']}: taxa escolhida {taxa:g} (empatadas a até {EMPATE:g} da melhor: "
+        f"{', '.join(f'{e:g}' for e in empatadas)}; {len(t)} treinos, {escolha['segundos'] / 60:.1f} min)")
     return escolha
 
 
