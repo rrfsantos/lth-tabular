@@ -1,0 +1,137 @@
+# Agregação dos resultados definitivos: contrastes confirmatórios pré-especificados, pareados entre sementes.
+#
+# Lê as avaliações finais (results/<experimento>/teste/avaliacao.json, produzidas por lth.avaliacao depois do
+# congelamento) e calcula, por conjunto de dados, os contrastes CONFIRMATÓRIOS definidos antes da matriz:
+#   H1  bilhete - reinicialização, bilhete - máscara aleatória e bilhete - MLP densa estreita (mesmo número de
+#       parâmetros ativos), nas rodadas fixas (sem ruído);
+#   H4  D = Δ_ruído(MLP densa) - Δ_ruído(bilhete), em cada rodada fixa e nível de ruído (principal).
+# Reorganização de 11/11 (v4.2), registrada antes da matriz: a densa estreita (antes H3) virou o terceiro
+# controle da H1, e a distância até as árvores (antes H2) virou análise DESCRITIVA (posicionamento_arvores),
+# fora dos contrastes confirmatórios. Nenhum experimento saiu.
+# Cada contraste é uma diferença pareada por semente (mesma semente de inicialização nos dois métodos). Para
+# cada um: média, desvio, intervalo de confiança bootstrap de 95% (percentil, reamostrando sementes) e o
+# p-valor do teste de Wilcoxon só como descritivo (com 5 pares, o menor p bilateral possível é 0,0625).
+# Os D dos controles e as demais tabelas são exploratórios (contrastes_exploratorios).
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from lth.ruido import COLAPSO
+
+N_BOOTSTRAP = 10_000
+NIVEL_CONFIANCA = 0.95
+
+
+def ler_avaliacoes(raiz=".", experimentos=None):
+    # Junta todas as avaliações finais em um DataFrame. experimentos: lista de nomes-base a incluir (None = todos).
+    linhas = []
+    for arq in sorted(Path(raiz).glob("results/*/teste/avaliacao.json")):
+        for linha in json.loads(arq.read_text(encoding="utf-8"))["linhas"]:
+            if experimentos is None or linha.get("experimento") in experimentos:
+                linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
+def resumo_pareado(diferencas, semente=0):
+    d = np.asarray([x for x in diferencas if not pd.isna(x)], dtype=float)
+    saida = {"n_sementes": len(d), "media": float(d.mean()) if len(d) else np.nan,
+             "desvio": float(d.std(ddof=1)) if len(d) > 1 else np.nan,
+             "ic_inf": np.nan, "ic_sup": np.nan, "wilcoxon_p": np.nan}
+    if len(d) > 1:
+        rng = np.random.default_rng(semente)
+        medias = rng.choice(d, size=(N_BOOTSTRAP, len(d)), replace=True).mean(axis=1)
+        a = (1 - NIVEL_CONFIANCA) / 2
+        saida["ic_inf"], saida["ic_sup"] = (float(x) for x in np.quantile(medias, [a, 1 - a]))
+        if np.any(d != 0):
+            from scipy.stats import wilcoxon
+            saida["wilcoxon_p"] = float(wilcoxon(d).pvalue)
+    return saida
+
+
+def _acc(t, metodo, rodada=None):
+    sel = t[t["metodo"] == metodo]
+    if rodada is not None:
+        sel = sel[sel["rodada"] == rodada]
+    return sel.set_index("semente")
+
+
+def _diferencas_por_semente(conjunto_df):
+    # Uma linha por (contraste, nível, rodada, semente) com a diferença pareada.
+    linhas = []
+    sem = conjunto_df[conjunto_df["nivel"] == 0.0]
+    rodadas = sorted(int(r) for r in sem.loc[sem["metodo"] == "bilhete", "rodada"].dropna().unique())
+
+    def soltar(hipotese, contraste, nivel, rodada, serie):
+        for s, v in serie.dropna().items():
+            linhas.append({"hipotese": hipotese, "contraste": contraste, "nivel": nivel, "rodada": rodada,
+                           "semente": s, "diferenca": float(v)})
+
+    for r in [r for r in rodadas if r > 0]:
+        b = _acc(sem, "bilhete", r)["acc_teste"]
+        for ctrl, nome in (("reinicializacao", "bilhete - reinicialização"), ("mascara_aleatoria", "bilhete - máscara aleatória")):
+            soltar("H1", nome, 0.0, r, b - _acc(sem, ctrl, r)["acc_teste"])
+        soltar("H1", "bilhete - densa estreita (parâmetros)", 0.0, r, b - _acc(sem, "densa_estreita", r)["acc_teste"])
+
+    # H4: D = Δ(MLP densa) - Δ(bilhete)
+    for nivel in sorted(n for n in conjunto_df["nivel"].unique() if n > 0):
+        com = conjunto_df[conjunto_df["nivel"] == nivel]
+        delta_densa = _acc(sem, "bilhete", 0)["acc_teste"] - _acc(com, "bilhete", 0)["acc_teste"]
+        for r in [r for r in rodadas if r > 0]:
+            delta_b = _acc(sem, "bilhete", r)["acc_teste"] - _acc(com, "bilhete", r)["acc_teste"]
+            soltar("H4", "D bilhete", nivel, r, delta_densa - delta_b)
+    return pd.DataFrame(linhas)
+
+
+def contrastes_confirmatorios(avaliacoes):
+    # Uma linha por (conjunto, hipótese, contraste, nível, rodada) com média, IC 95% e Wilcoxon descritivo.
+    saida = []
+    for conjunto, df in avaliacoes.groupby("conjunto"):
+        difs = _diferencas_por_semente(df)
+        if difs.empty:
+            continue
+        for chave, g in difs.groupby(["hipotese", "contraste", "nivel", "rodada"], dropna=False):
+            saida.append({"conjunto": conjunto, "hipotese": chave[0], "contraste": chave[1], "nivel": chave[2],
+                          "rodada": chave[3], **resumo_pareado(g["diferenca"])})
+    return pd.DataFrame(saida)
+
+
+def posicionamento_arvores(avaliacoes):
+    # Análise DESCRITIVA (antes H2): distância entre o bilhete escolhido pela validação e a melhor árvore
+    # escolhida pela validação, sem ruído. Mesmo formato dos contrastes, mas fora dos confirmatórios: o
+    # resultado depende do esforço de busca das árvores (20 tentativas), que é uma escolha do protocolo.
+    saida = []
+    for conjunto, df in avaliacoes.groupby("conjunto"):
+        sem = df[df["nivel"] == 0.0]
+        arv = sem[sem["metodo"].isin(["xgboost", "random_forest"])]
+        if not len(arv):
+            continue
+        melhor = arv.loc[arv.groupby("semente")["acc_val"].idxmax()].set_index("semente")["acc_teste"]
+        densa = _acc(sem, "bilhete", 0)["acc_teste"]
+        escolhido = _acc(sem, "bilhete_escolhido")["acc_teste"]
+        for nome, d in (("bilhete escolhido - melhor árvore", escolhido - melhor),
+                        ("MLP densa - melhor árvore", densa - melhor),
+                        ("fração da distância fechada", (escolhido - densa) / (melhor - densa))):
+            saida.append({"conjunto": conjunto, "analise": "descritiva (árvores)", "contraste": nome,
+                          **resumo_pareado(d.dropna())})
+    return pd.DataFrame(saida)
+
+
+def contrastes_exploratorios(avaliacoes):
+    # D dos controles e da densa estreita (exploratório), com a regra de exclusão de colapso sem ruído.
+    saida = []
+    for conjunto, df in avaliacoes.groupby("conjunto"):
+        sem = df[df["nivel"] == 0.0]
+        for nivel in sorted(n for n in df["nivel"].unique() if n > 0):
+            com = df[df["nivel"] == nivel]
+            delta_densa = _acc(sem, "bilhete", 0)["acc_teste"] - _acc(com, "bilhete", 0)["acc_teste"]
+            for metodo in ("reinicializacao", "mascara_aleatoria", "densa_estreita"):
+                for r in sorted(int(x) for x in sem.loc[sem["metodo"] == metodo, "rodada"].dropna().unique()):
+                    a0, a1 = _acc(sem, metodo, r), _acc(com, metodo, r)
+                    colapso = a0["fracao_classe_mais_prevista_val"].fillna(0) >= COLAPSO
+                    d = (delta_densa - (a0["acc_teste"] - a1["acc_teste"])).where(~colapso)
+                    saida.append({"conjunto": conjunto, "contraste": f"D {metodo}", "nivel": nivel, "rodada": r,
+                                  "sementes_excluidas_por_colapso": int(colapso.sum()), **resumo_pareado(d)})
+    return pd.DataFrame(saida)
