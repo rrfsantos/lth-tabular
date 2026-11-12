@@ -96,3 +96,15 @@ def test_avaliacao_e_lida_do_disco_na_segunda_vez(treinado, monkeypatch):
     monkeypatch.setattr(av, "avaliar_nivel", lambda *x, **k: (_ for _ in ()).throw(AssertionError("recalculou")))
     b = avaliar_final(cfg, raiz=raiz, carregar=lambda n: d, **SILENCIO)
     assert list(a["acc_teste"]) == list(b["acc_teste"])
+
+def test_sementes_diferentes_nao_colidem(tmp_path):
+    # Matriz: cada semente grava o próprio teste (results/<exp>/teste/s<semente>/avaliacao.json).
+    d = dados_sinteticos()
+    for s in (0, 1):
+        cfg = {**config_pequena(), "semente": s,
+               "avaliacao": {"rodadas_fixas": [0, 2], "niveis_ruido": [0.0], "metodos": ["bilhete"], "arvores": False}}
+        rodar_imp(cfg, d, raiz=tmp_path, **SILENCIO)
+        congelar(cfg, raiz=tmp_path)
+        t = avaliar_final(cfg, raiz=tmp_path, carregar=lambda n: d, **SILENCIO)
+        assert set(t["semente"]) == {s}
+    assert len(list(tmp_path.glob("results/teste/teste/s*/avaliacao.json"))) == 2

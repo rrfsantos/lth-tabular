@@ -10,7 +10,8 @@
 # congelar() grava o plano em results/<experimento>/congelamento.json; avaliar_final() recusa rodar sem ele
 # ou com um plano diferente. Cada rede é reconstruída a partir dos pesos gravados (SHA-256 conferido), e a
 # acurácia de validação recalculada precisa bater com a gravada no treino.
-# Os resultados ficam em results/<experimento do nível>/teste/avaliacao.json.
+# Os resultados ficam em results/<experimento do nível>/teste/s<semente>/avaliacao.json (um por semente;
+# antes de 12/11 era um arquivo por experimento, o que fazia a semente 1 colidir com a semente 0).
 
 import datetime
 import json
@@ -169,7 +170,7 @@ def avaliar_final(config, niveis=None, raiz=".", dispositivo="cpu", carregar=Non
         cfg = config_do_nivel(config, nivel)
         dados = carregar(nivel)
         assin = assinatura(cfg, "avaliacao", dados, extra={"plano": p})
-        arq = Path(raiz) / "results" / cfg["experimento"] / "teste" / "avaliacao.json"
+        arq = Path(raiz) / "results" / cfg["experimento"] / "teste" / f"s{sementes(cfg)['inicializacao']}" / "avaliacao.json"
         if arq.exists():
             salvo_nivel = json.loads(arq.read_text(encoding="utf-8"))
             if salvo_nivel.get("assinatura") == assin["hash"]:
