@@ -40,7 +40,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
 PREFIXO = "matriz_v4_2"                       # experimento = matriz_v4_2_<conjunto>
-CONJUNTOS = ["electricity", "MagicTelescope", "Bioresponse"]
+CONJUNTOS = ["electricity", "MagicTelescope", "Bioresponse", "house_16H", "MiniBooNE"]
 SEMENTES = [0, 1, 2, 3, 4]
 N_ITER_ARVORES = 20
 
