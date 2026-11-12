@@ -1,6 +1,6 @@
 # Agregação dos resultados definitivos: contrastes confirmatórios pré-especificados, pareados entre sementes.
 #
-# Lê as avaliações finais (results/<experimento>/teste/avaliacao.json, produzidas por lth.avaliacao depois do
+# Lê as avaliações finais (results/<experimento>/teste/s<semente>/avaliacao.json, produzidas por lth.avaliacao depois do
 # congelamento) e calcula, por conjunto de dados, os contrastes CONFIRMATÓRIOS definidos antes da matriz:
 #   H1  bilhete - reinicialização, bilhete - máscara aleatória e bilhete - MLP densa estreita (mesmo número de
 #       parâmetros ativos), nas rodadas fixas (sem ruído);
@@ -28,7 +28,7 @@ NIVEL_CONFIANCA = 0.95
 def ler_avaliacoes(raiz=".", experimentos=None):
     # Junta todas as avaliações finais em um DataFrame. experimentos: lista de nomes-base a incluir (None = todos).
     linhas = []
-    for arq in sorted(Path(raiz).glob("results/*/teste/avaliacao.json")):
+    for arq in sorted(Path(raiz).glob("results/*/teste/s*/avaliacao.json")):
         for linha in json.loads(arq.read_text(encoding="utf-8"))["linhas"]:
             if experimentos is None or linha.get("experimento") in experimentos:
                 linhas.append(linha)
