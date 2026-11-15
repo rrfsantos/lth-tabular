@@ -1,0 +1,76 @@
+{
+ "hash": "80d5cabdbd62",
+ "campos": {
+  "versao": 3,
+  "tipo": "selecao_taxa",
+  "codigo": {
+   "lth.data": "113e530dd264",
+   "lth.metrics": "65c32c01096f",
+   "lth.models": "adacc2d7c7f6",
+   "lth.masks": "b0b4162270a1",
+   "lth.train": "0090880f9349",
+   "lth.selecao": "2d336c2d3ea2"
+  },
+  "conjunto": "MagicTelescope",
+  "atributos_ruido": 0.0,
+  "sementes": {
+   "divisao": 0,
+   "inicializacao": 0,
+   "ruido": 0
+  },
+  "dados": {
+   "max_treino": 10000,
+   "normalizacao": "quantil"
+  },
+  "impressao_dados": "0e46ea5cacbe",
+  "particoes": {
+   "treino": "c416c4927adc",
+   "val": "47fdfdc79620",
+   "teste": "766264940f83"
+  },
+  "classe_1_por_particao": {
+   "treino": 0.5035,
+   "val": 0.5008,
+   "teste": 0.4881
+  },
+  "modelo": {
+   "ocultas": [
+    512,
+    256,
+    128
+   ]
+  },
+  "treino": {
+   "batch": 512,
+   "max_iteracoes": 50000,
+   "avaliar_a_cada": 100,
+   "paciencia": null
+  },
+  "extra": {
+   "grade": [
+    0.0003,
+    0.001,
+    0.003
+   ],
+   "sementes_selecao": [
+    100,
+    101
+   ],
+   "criterio": "acc_val_es média; empate <= 0.005: menor taxa"
+  }
+ },
+ "commit": "f331128",
+ "ambiente": {
+  "python": "3.12.3",
+  "numpy": "2.1.3",
+  "torch": "2.5.0+cu124",
+  "sklearn": "1.7.0",
+  "xgboost": "3.4.1",
+  "pandas": "2.3.0",
+  "cuda": "12.4",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cudnn_deterministico": true
+ },
+ "criado_em": "2026-11-12T14:18:42",
+ "descricao": "seleção da taxa de aprendizado (etapa preliminar)"
+}
