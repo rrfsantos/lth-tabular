@@ -168,19 +168,23 @@ def status_de(conjunto, semente):
         ok = n_imp == R + 1 and n_ctrl == 2 * len(fixas) and n_densa == len(fixas) and n_arv == 2
         completo &= ok
         linha[f"+{nivel:.0%}"] = f"poda {n_imp:2d}/{R + 1} ctrl {n_ctrl:2d}/{2 * len(fixas)} densa {n_densa}/{len(fixas)} árv {n_arv}/2"
-    teste = (RAIZ / "results" / cfg["experimento"] / "teste" / f"s{semente}" / "avaliacao.json").exists()
+    teste = all((RAIZ / "results" / config_do_nivel(cfg, n)["experimento"] / "teste" / f"s{semente}"
+                 / "avaliacao.json").exists() for n in cfg["avaliacao"]["niveis_ruido"])
     return linha, completo, teste
 
 
 def mostrar_status(conjuntos, sementes_):
-    total, prontos = 0, 0
+    total, prontos, testados = 0, 0, 0
     for s in sementes_:
         for c in conjuntos:
             linha, completo, teste = status_de(c, s)
             total += 1
             prontos += completo
-            print(f"s{s} {c:15s} {'PRONTO' if completo else 'falta '} | " + " | ".join(f"{k}: {v}" for k, v in linha.items()))
-    print(f"\n{prontos}/{total} combinações (semente, conjunto) com todos os treinos feitos.")
+            testados += teste
+            print(f"s{s} {c:15s} {'PRONTO' if completo else 'falta '} {'teste ok' if teste else 'sem teste'} | "
+                  + " | ".join(f"{k}: {v}" for k, v in linha.items()))
+    print(f"\n{prontos}/{total} combinações (semente, conjunto) com todos os treinos feitos; "
+          f"{testados}/{total} com o teste calculado nos três níveis.")
     return prontos == total
 
 

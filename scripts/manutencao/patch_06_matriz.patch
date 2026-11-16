@@ -1,0 +1,578 @@
+diff --git a/notebooks/06_agregacao.ipynb b/notebooks/06_agregacao.ipynb
+index b79fe85..6cdd334 100644
+--- a/notebooks/06_agregacao.ipynb
++++ b/notebooks/06_agregacao.ipynb
+@@ -130,6 +130,11 @@
+     "# cada um: média, desvio, intervalo de confiança bootstrap de 95% (percentil, reamostrando sementes) e o\n",
+     "# p-valor do teste de Wilcoxon só como descritivo (com 5 pares, o menor p bilateral possível é 0,0625).\n",
+     "# Os D dos controles e as demais tabelas são exploratórios (contrastes_exploratorios).\n",
++    "# Notas de leitura de 14/11 (docs/decisoes/2026-11-14_*.md), registradas antes do teste da matriz:\n",
++    "#   - densa estreita DEGENERADA quando a última camada oculta tem 2 unidades ou menos: o contraste\n",
++    "#     bilhete - densa estreita é reportado, marcado como não informativo, e fica fora da leitura da H1\n",
++    "#     (leitura_h1 mostra também a versão com esses contrastes incluídos, como sensibilidade);\n",
++    "#   - contraste exploratório D(bilhete) - D(máscara aleatória), com a regra de exclusão por colapso.\n",
+     "\n",
+     "import json\n",
+     "from pathlib import Path\n",
+@@ -141,6 +146,7 @@
+     "\n",
+     "N_BOOTSTRAP = 10_000\n",
+     "NIVEL_CONFIANCA = 0.95\n",
++    "LARGURA_MINIMA_DENSA = 2   # nota de 14/11: última camada oculta com 2 unidades ou menos = densa degenerada\n",
+     "\n",
+     "\n",
+     "def ler_avaliacoes(raiz=\".\", experimentos=None):\n",
+@@ -153,6 +159,38 @@
+     "    return pd.DataFrame(linhas)\n",
+     "\n",
+     "\n",
++    "def nome_do_nivel(experimento, nivel):\n",
++    "    # Pasta de resultados de um nível de ruído (mesma regra de lth.ruido.config_do_nivel).\n",
++    "    return experimento if nivel == 0 else f\"{experimento}_ruido{round(nivel * 100):03d}\"\n",
++    "\n",
++    "\n",
++    "def anexar_larguras(avaliacoes, raiz=\".\"):\n",
++    "    # Acrescenta às linhas da densa estreita as larguras usadas no treino (lidas de\n",
++    "    # results/<experimento do nível>/densa_estreita/s<semente>/rodada_XX.json) e a marca densa_degenerada.\n",
++    "    # As larguras dependem só do número de pesos e do número de atributos, então são as mesmas entre sementes.\n",
++    "    a = avaliacoes.copy()\n",
++    "    larg, degen = [], []\n",
++    "    for _, l in a.iterrows():\n",
++    "        if l[\"metodo\"] != \"densa_estreita\":\n",
++    "            larg.append(None); degen.append(False)\n",
++    "            continue\n",
++    "        arq = (Path(raiz) / \"results\" / nome_do_nivel(l[\"experimento\"], l[\"nivel\"]) / \"densa_estreita\"\n",
++    "               / f\"s{int(l['semente'])}\" / f\"rodada_{int(l['rodada']):02d}.json\")\n",
++    "        w = json.loads(arq.read_text(encoding=\"utf-8\"))[\"resumo\"][\"larguras\"] if arq.exists() else None\n",
++    "        larg.append(tuple(w) if w else None)\n",
++    "        degen.append(bool(w) and w[-1] <= LARGURA_MINIMA_DENSA)\n",
++    "    a[\"larguras\"], a[\"densa_degenerada\"] = larg, degen\n",
++    "    return a\n",
++    "\n",
++    "\n",
++    "def _degenerada(df, rodada):\n",
++    "    # A densa estreita da rodada é degenerada se alguma semente estiver marcada (as larguras são as mesmas).\n",
++    "    if \"densa_degenerada\" not in df:\n",
++    "        return False\n",
++    "    sel = df[(df[\"metodo\"] == \"densa_estreita\") & (df[\"rodada\"] == rodada)]\n",
++    "    return bool(sel[\"densa_degenerada\"].any())\n",
++    "\n",
++    "\n",
+     "def resumo_pareado(diferencas, semente=0):\n",
+     "    d = np.asarray([x for x in diferencas if not pd.isna(x)], dtype=float)\n",
+     "    saida = {\"n_sementes\": len(d), \"media\": float(d.mean()) if len(d) else np.nan,\n",
+@@ -182,16 +220,17 @@
+     "    sem = conjunto_df[conjunto_df[\"nivel\"] == 0.0]\n",
+     "    rodadas = sorted(int(r) for r in sem.loc[sem[\"metodo\"] == \"bilhete\", \"rodada\"].dropna().unique())\n",
+     "\n",
+-    "    def soltar(hipotese, contraste, nivel, rodada, serie):\n",
++    "    def soltar(hipotese, contraste, nivel, rodada, serie, nao_informativo=False):\n",
+     "        for s, v in serie.dropna().items():\n",
+     "            linhas.append({\"hipotese\": hipotese, \"contraste\": contraste, \"nivel\": nivel, \"rodada\": rodada,\n",
+-    "                           \"semente\": s, \"diferenca\": float(v)})\n",
++    "                           \"semente\": s, \"diferenca\": float(v), \"nao_informativo\": nao_informativo})\n",
+     "\n",
+     "    for r in [r for r in rodadas if r > 0]:\n",
+     "        b = _acc(sem, \"bilhete\", r)[\"acc_teste\"]\n",
+     "        for ctrl, nome in ((\"reinicializacao\", \"bilhete - reinicialização\"), (\"mascara_aleatoria\", \"bilhete - máscara aleatória\")):\n",
+     "            soltar(\"H1\", nome, 0.0, r, b - _acc(sem, ctrl, r)[\"acc_teste\"])\n",
+-    "        soltar(\"H1\", \"bilhete - densa estreita (parâmetros)\", 0.0, r, b - _acc(sem, \"densa_estreita\", r)[\"acc_teste\"])\n",
++    "        soltar(\"H1\", \"bilhete - densa estreita (parâmetros)\", 0.0, r, b - _acc(sem, \"densa_estreita\", r)[\"acc_teste\"],\n",
++    "               nao_informativo=_degenerada(sem, r))\n",
+     "\n",
+     "    # H4: D = Δ(MLP densa) - Δ(bilhete)\n",
+     "    for nivel in sorted(n for n in conjunto_df[\"nivel\"].unique() if n > 0):\n",
+@@ -212,10 +251,38 @@
+     "            continue\n",
+     "        for chave, g in difs.groupby([\"hipotese\", \"contraste\", \"nivel\", \"rodada\"], dropna=False):\n",
+     "            saida.append({\"conjunto\": conjunto, \"hipotese\": chave[0], \"contraste\": chave[1], \"nivel\": chave[2],\n",
+-    "                          \"rodada\": chave[3], **resumo_pareado(g[\"diferenca\"])})\n",
++    "                          \"rodada\": chave[3], **resumo_pareado(g[\"diferenca\"]),\n",
++    "                          \"nao_informativo\": bool(g[\"nao_informativo\"].any())})\n",
+     "    return pd.DataFrame(saida)\n",
+     "\n",
+     "\n",
++    "def leitura_h1(conf, incluir_nao_informativos=False):\n",
++    "    # Leitura da H1 por (conjunto, rodada): apoiada quando o IC 95% inteiro fica acima de zero nos TRÊS\n",
++    "    # controles (decisão de 11/11). Contrastes não informativos (densa degenerada, nota de 14/11) ficam de\n",
++    "    # fora, a não ser em incluir_nao_informativos=True (análise de sensibilidade).\n",
++    "    h1 = conf[conf[\"hipotese\"] == \"H1\"]\n",
++    "    saida = []\n",
++    "    for (conjunto, rodada), g in h1.groupby([\"conjunto\", \"rodada\"]):\n",
++    "        validos = g if incluir_nao_informativos else g[~g[\"nao_informativo\"]]\n",
++    "        acima = validos.set_index(\"contraste\")[\"ic_inf\"] > 0\n",
++    "        n_fora = len(g) - len(validos)\n",
++    "        if n_fora:\n",
++    "            situacao = (\"apoiada nos controles informativos\" if acima.all() else \"não apoiada\") + \\\n",
++    "                       f\" ({n_fora} contraste não informativo)\"\n",
++    "        else:\n",
++    "            situacao = \"apoiada\" if acima.all() else \"não apoiada\"\n",
++    "        saida.append({\"conjunto\": conjunto, \"rodada\": rodada, \"situacao\": situacao,\n",
++    "                      \"controles_vencidos\": \", \".join(c.replace(\"bilhete - \", \"\") for c, v in acima.items() if v) or \"—\"})\n",
++    "    return pd.DataFrame(saida)\n",
++    "\n",
++    "\n",
++    "def leitura_h4(conf):\n",
++    "    # Leitura da H4 por (conjunto, nível, rodada): apoiada quando o IC 95% de D(bilhete) fica acima de zero.\n",
++    "    h4 = conf[conf[\"hipotese\"] == \"H4\"].copy()\n",
++    "    h4[\"situacao\"] = np.where(h4[\"ic_inf\"] > 0, \"apoiada\", np.where(h4[\"ic_sup\"] < 0, \"contrária\", \"inconclusiva\"))\n",
++    "    return h4[[\"conjunto\", \"nivel\", \"rodada\", \"media\", \"ic_inf\", \"ic_sup\", \"situacao\"]]\n",
++    "\n",
++    "\n",
+     "def posicionamento_arvores(avaliacoes):\n",
+     "    # Análise DESCRITIVA (antes H2): distância entre o bilhete escolhido pela validação e a melhor árvore\n",
+     "    # escolhida pela validação, sem ruído. Mesmo formato dos contrastes, mas fora dos confirmatórios: o\n",
+@@ -251,8 +318,17 @@
+     "                    colapso = a0[\"fracao_classe_mais_prevista_val\"].fillna(0) >= COLAPSO\n",
+     "                    d = (delta_densa - (a0[\"acc_teste\"] - a1[\"acc_teste\"])).where(~colapso)\n",
+     "                    saida.append({\"conjunto\": conjunto, \"contraste\": f\"D {metodo}\", \"nivel\": nivel, \"rodada\": r,\n",
+-    "                                  \"sementes_excluidas_por_colapso\": int(colapso.sum()), **resumo_pareado(d)})\n",
+-    "    return pd.DataFrame(saida)"
++    "                                  \"sementes_excluidas_por_colapso\": int(colapso.sum()), **resumo_pareado(d),\n",
++    "                                  \"nao_informativo\": metodo == \"densa_estreita\" and (_degenerada(sem, r) or _degenerada(com, r))})\n",
++    "                    if metodo == \"mascara_aleatoria\":\n",
++    "                        # Nota de 14/11: D(bilhete) - D(máscara aleatória) = Δ(aleatória) - Δ(bilhete), pareado.\n",
++    "                        delta_b = _acc(sem, \"bilhete\", r)[\"acc_teste\"] - _acc(com, \"bilhete\", r)[\"acc_teste\"]\n",
++    "                        dd = ((a0[\"acc_teste\"] - a1[\"acc_teste\"]) - delta_b).where(~colapso)\n",
++    "                        saida.append({\"conjunto\": conjunto, \"contraste\": \"D bilhete - D mascara_aleatoria\",\n",
++    "                                      \"nivel\": nivel, \"rodada\": r,\n",
++    "                                      \"sementes_excluidas_por_colapso\": int(colapso.sum()), **resumo_pareado(dd),\n",
++    "                                      \"nao_informativo\": False})\n",
++    "    return pd.DataFrame(saida)\n"
+    ]
+   },
+   {
+@@ -262,9 +338,9 @@
+    "source": [
+     "## 3. Testes: `tests/test_aggregate.py` e a suíte inteira\n",
+     "\n",
+-    "Conferem o resumo pareado (média, IC, Wilcoxon com 5 pares), os contrastes confirmatórios (só H1, com os três controles, e H4) num exemplo com valores conhecidos, a análise descritiva das árvores (com a escolha da melhor árvore pela validação) e a regra de exclusão por colapso nos exploratórios.\n",
++    "Conferem o resumo pareado (média, IC, Wilcoxon com 5 pares), os contrastes confirmatórios (só H1, com os três controles, e H4) num exemplo com valores conhecidos, a análise descritiva das árvores (com a escolha da melhor árvore pela validação) a regra de exclusão por colapso nos exploratórios e, desde 16/11, a marca de densa estreita degenerada, as leituras da H1 e da H4 e o contraste exploratório D(bilhete) − D(máscara aleatória) (notas de 14/11).\n",
+     "\n",
+-    "Esperado: `4 passed` aqui e, na suíte inteira (último notebook da série), `94 passed, 1 deselected`."
++    "Esperado: `6 passed` aqui e, na suíte inteira (último notebook da série), `96 passed, 1 deselected`."
+    ]
+   },
+   {
+@@ -287,7 +363,10 @@
+     "import pandas as pd\n",
+     "import pytest\n",
+     "\n",
+-    "from lth.aggregate import contrastes_confirmatorios, contrastes_exploratorios, posicionamento_arvores, resumo_pareado\n",
++    "import json\n",
++    "\n",
++    "from lth.aggregate import (anexar_larguras, contrastes_confirmatorios, contrastes_exploratorios, leitura_h1, leitura_h4,\n",
++    "                           posicionamento_arvores, resumo_pareado)\n",
+     "\n",
+     "\n",
+     "def avaliacoes_sinteticas(n_sementes=5):\n",
+@@ -297,7 +376,8 @@
+     "    for s in range(n_sementes):\n",
+     "        e = rng.normal(0, 0.002)\n",
+     "        def add(nivel, metodo, rodada, acc, val=None, frac=0.5):\n",
+-    "            linhas.append({\"conjunto\": \"sintetico\", \"semente\": s, \"nivel\": nivel, \"metodo\": metodo, \"rodada\": rodada,\n",
++    "            linhas.append({\"conjunto\": \"sintetico\", \"experimento\": \"exp\", \"semente\": s, \"nivel\": nivel,\n",
++    "                           \"metodo\": metodo, \"rodada\": rodada,\n",
+     "                           \"Pm\": 1.0, \"acc_teste\": acc + e, \"acc_val\": acc if val is None else val,\n",
+     "                           \"fracao_classe_mais_prevista_val\": frac})\n",
+     "        add(0.0, \"bilhete\", 0, 0.80); add(1.0, \"bilhete\", 0, 0.77)\n",
+@@ -341,7 +421,41 @@
+     "    e = contrastes_exploratorios(avaliacoes_sinteticas()).set_index(\"contraste\")\n",
+     "    assert e.loc[\"D mascara_aleatoria\", \"sementes_excluidas_por_colapso\"] == 5\n",
+     "    assert e.loc[\"D mascara_aleatoria\", \"n_sementes\"] == 0\n",
+-    "    assert e.loc[\"D reinicializacao\", \"media\"] == pytest.approx(0.02)"
++    "    assert e.loc[\"D reinicializacao\", \"media\"] == pytest.approx(0.02)\n",
++    "\n",
++    "\n",
++    "def test_d_bilhete_menos_d_aleatoria():\n",
++    "    # Δ aleatória com ruído = 0,50 - 0,70 = -0,20, mas a aleatória colapsou sem ruído: as 5 sementes saem.\n",
++    "    e = contrastes_exploratorios(avaliacoes_sinteticas()).set_index(\"contraste\")\n",
++    "    assert e.loc[\"D bilhete - D mascara_aleatoria\", \"sementes_excluidas_por_colapso\"] == 5\n",
++    "    # sem colapso: Δ aleatória 0,02 e Δ bilhete 0,01 -> D(bilhete) - D(aleatória) = 0,01\n",
++    "    a = avaliacoes_sinteticas()\n",
++    "    a.loc[a[\"metodo\"] == \"mascara_aleatoria\", \"fracao_classe_mais_prevista_val\"] = 0.5\n",
++    "    a.loc[(a[\"metodo\"] == \"mascara_aleatoria\") & (a[\"nivel\"] == 0.0), \"acc_teste\"] += 0.30   # 0,80 sem ruído\n",
++    "    a.loc[(a[\"metodo\"] == \"mascara_aleatoria\") & (a[\"nivel\"] == 1.0), \"acc_teste\"] += 0.08   # 0,78 com ruído\n",
++    "    e = contrastes_exploratorios(a).set_index(\"contraste\")\n",
++    "    assert e.loc[\"D bilhete - D mascara_aleatoria\", \"media\"] == pytest.approx(0.01)\n",
++    "\n",
++    "\n",
++    "def test_densa_degenerada_fica_fora_da_leitura(tmp_path):\n",
++    "    a = avaliacoes_sinteticas()\n",
++    "    for s in range(5):\n",
++    "        for nivel, pasta in ((0.0, \"exp\"), (1.0, \"exp_ruido100\")):\n",
++    "            d = tmp_path / \"results\" / pasta / \"densa_estreita\" / f\"s{s}\"\n",
++    "            d.mkdir(parents=True)\n",
++    "            (d / \"rodada_05.json\").write_text(json.dumps({\"resumo\": {\"larguras\": [3, 2, 1]}}))\n",
++    "    a = anexar_larguras(a, raiz=tmp_path)\n",
++    "    assert a.loc[a[\"metodo\"] == \"densa_estreita\", \"densa_degenerada\"].all()\n",
++    "    conf = contrastes_confirmatorios(a)\n",
++    "    densa = conf[conf[\"contraste\"] == \"bilhete - densa estreita (parâmetros)\"]\n",
++    "    assert densa[\"nao_informativo\"].all()\n",
++    "    # a máscara aleatória (0,50) e a reinicialização ficam abaixo do bilhete em todas as sementes\n",
++    "    l = leitura_h1(conf).set_index(\"rodada\")\n",
++    "    assert \"não informativo\" in l.loc[5, \"situacao\"]\n",
++    "    assert leitura_h1(conf, incluir_nao_informativos=True).set_index(\"rodada\").loc[5, \"situacao\"] in (\"apoiada\", \"não apoiada\")\n",
++    "    e = contrastes_exploratorios(a).set_index(\"contraste\")\n",
++    "    assert e.loc[\"D densa_estreita\", \"nao_informativo\"]\n",
++    "    assert set(leitura_h4(conf)[\"situacao\"]) <= {\"apoiada\", \"contrária\", \"inconclusiva\"}\n"
+    ]
+   },
+   {
+@@ -388,9 +502,11 @@
+    "id": "c09",
+    "metadata": {},
+    "source": [
+-    "## 4. Agregar as avaliações do piloto\n",
++    "## 4. Agregar as avaliações da matriz definitiva\n",
++    "\n",
++    "Lê `results/matriz_v4_2_*/teste/s*/avaliacao.json` (fase de teste de 15/11: 5 conjuntos × 5 sementes × 3 níveis de ruído, 75 arquivos). Para rever o piloto, troque `EXPERIMENTOS` por `[\"piloto_v4_2\"]`.\n",
+     "\n",
+-    "Lê `results/piloto_v4*/teste/s*/avaliacao.json` (produzidos nos notebooks 04 e 05)."
++    "`anexar_larguras` lê as larguras da densa estreita em cada rodada e marca as **degeneradas** (última camada oculta com 2 unidades ou menos; nota de 14/11). Sem ruído, a regra atinge só o Bioresponse nas rodadas 21 e 25.\n"
+    ]
+   },
+   {
+@@ -798,16 +914,48 @@
+     "for m in (lth.ruido, lth.aggregate):\n",
+     "    importlib.reload(m)\n",
+     "\n",
+-    "EXPERIMENTOS = [\"piloto_v4_2\"]\n",
++    "CONJUNTOS = [\"electricity\", \"MagicTelescope\", \"Bioresponse\", \"house_16H\", \"MiniBooNE\"]\n",
++    "EXPERIMENTOS = [f\"matriz_v4_2_{c}\" for c in CONJUNTOS]\n",
+     "avaliacoes = lth.aggregate.ler_avaliacoes(\".\", experimentos=EXPERIMENTOS)\n",
++    "avaliacoes = lth.aggregate.anexar_larguras(avaliacoes, \".\")\n",
+     "print(f\"{len(avaliacoes)} pontos avaliados · conjuntos: {sorted(avaliacoes['conjunto'].unique())} · \"\n",
+     "      f\"sementes: {sorted(avaliacoes['semente'].unique())} · níveis: {sorted(avaliacoes['nivel'].unique())}\")\n",
++    "assert len(avaliacoes) == 5 * 5 * 3 * 24, \"esperava 1.800 pontos (5 conjuntos × 5 sementes × 3 níveis × 24)\"\n",
++    "\n",
++    "degen = avaliacoes[avaliacoes[\"densa_degenerada\"]].groupby([\"conjunto\", \"nivel\", \"rodada\"])[\"larguras\"].first()\n",
++    "print(\"Densa estreita degenerada (nota de 14/11):\")\n",
++    "display(degen.to_frame())\n",
+     "\n",
+     "conf = lth.aggregate.contrastes_confirmatorios(avaliacoes)\n",
+     "fmt = {\"media\": \"{:+.3f}\", \"desvio\": \"{:.3f}\", \"ic_inf\": \"{:+.3f}\", \"ic_sup\": \"{:+.3f}\", \"wilcoxon_p\": \"{:.4f}\",\n",
+     "       \"nivel\": lambda v: f\"+{v:.0%}\"}\n",
+     "print(\"Contrastes confirmatórios (H1 com três controles; H4)\")\n",
+-    "display(conf.style.format(fmt, na_rep=\"—\"))"
++    "display(conf.style.format(fmt, na_rep=\"—\"))\n"
++   ]
++  },
++  {
++   "cell_type": "code",
++   "id": "c10b",
++   "metadata": {},
++   "execution_count": null,
++   "outputs": [],
++   "source": [
++    "# Leitura da H1 (decisão de 11/11 e nota de 14/11): apoiada quando o IC 95% fica acima de zero nos três\n",
++    "# controles na mesma rodada; a densa degenerada fica de fora (e entra na versão de sensibilidade).\n",
++    "h1 = lth.aggregate.leitura_h1(conf)\n",
++    "h1_sens = lth.aggregate.leitura_h1(conf, incluir_nao_informativos=True)\n",
++    "print(\"H1 por conjunto e rodada\")\n",
++    "display(h1.pivot(index=\"conjunto\", columns=\"rodada\", values=\"situacao\"))\n",
++    "print(\"H1: controles vencidos (IC acima de zero)\")\n",
++    "display(h1.pivot(index=\"conjunto\", columns=\"rodada\", values=\"controles_vencidos\"))\n",
++    "print(\"H1, sensibilidade: com os contrastes não informativos incluídos\")\n",
++    "display(h1_sens.pivot(index=\"conjunto\", columns=\"rodada\", values=\"situacao\"))\n",
++    "\n",
++    "h4 = lth.aggregate.leitura_h4(conf)\n",
++    "print(\"H4: D(bilhete) por conjunto, nível e rodada (média)\")\n",
++    "display(h4.pivot_table(index=[\"conjunto\", \"nivel\"], columns=\"rodada\", values=\"media\").style.format(\"{:+.3f}\"))\n",
++    "print(\"H4: apoiada (IC > 0), contrária (IC < 0) ou inconclusiva\")\n",
++    "display(h4.pivot_table(index=[\"conjunto\", \"nivel\"], columns=\"rodada\", values=\"situacao\", aggfunc=\"first\"))\n"
+    ]
+   },
+   {
+@@ -1353,12 +1501,22 @@
+    ],
+    "source": [
+     "expl = lth.aggregate.contrastes_exploratorios(avaliacoes)\n",
+-    "print(\"Exploratórios: D dos controles e da densa estreita (colapsados sem ruído ficam de fora)\")\n",
++    "print(\"Exploratórios: D dos controles e da densa estreita (colapsados sem ruído ficam de fora; densa degenerada marcada)\")\n",
+     "display(expl.style.format(fmt, na_rep=\"—\"))\n",
+     "\n",
++    "# Nota de 14/11: a robustez só é atribuída à estrutura do bilhete onde o IC de D(bilhete) − D(máscara aleatória)\n",
++    "# fica acima de zero; senão, à conectividade esparsa em geral.\n",
++    "dd = expl[expl[\"contraste\"] == \"D bilhete - D mascara_aleatoria\"].copy()\n",
++    "dd[\"leitura\"] = dd.apply(lambda l: \"estrutura do bilhete\" if l[\"ic_inf\"] > 0 else\n",
++    "                         (\"aleatória mais robusta\" if l[\"ic_sup\"] < 0 else \"conectividade esparsa\"), axis=1)\n",
++    "dd.loc[dd[\"n_sementes\"] < 2, \"leitura\"] = \"sem dados (colapso)\"\n",
++    "print(\"D(bilhete) − D(máscara aleatória): leitura pela regra de 14/11\")\n",
++    "display(dd.pivot_table(index=[\"conjunto\", \"nivel\"], columns=\"rodada\", values=\"leitura\", aggfunc=\"first\"))\n",
++    "\n",
+     "pos = lth.aggregate.posicionamento_arvores(avaliacoes)\n",
+     "print(\"Análise descritiva: posicionamento frente às árvores (antes H2; sem contraste confirmatório)\")\n",
+-    "display(pos.style.format(fmt, na_rep=\"—\"))"
++    "print(\"A fração da distância fechada fica instável quando a MLP densa já empata com a árvore (denominador ≈ 0).\")\n",
++    "display(pos.style.format(fmt, na_rep=\"—\"))\n"
+    ]
+   },
+   {
+@@ -1368,6 +1526,12 @@
+    "source": [
+     "## 5. Como ler (na matriz definitiva)\n",
+     "\n",
++    "Notas de leitura de 14/11, registradas antes do teste (`docs/decisoes/2026-11-14_*.md`):\n",
++    "\n",
++    "- **Densa estreita degenerada** (última camada oculta com 2 unidades ou menos): o contraste é reportado, marcado como não informativo, e fica fora da leitura da H1; a versão com ele incluído é a análise de sensibilidade.\n",
++    "- **D(bilhete) − D(máscara aleatória)** é exploratório. Só onde o IC fica acima de zero a robustez é atribuída à estrutura selecionada pelo bilhete; senão, à conectividade esparsa em geral.\n",
++    "\n",
++    "\n",
+     "- Um contraste é **apoiado** num conjunto quando o IC de 95% inteiro fica do lado previsto (por exemplo, D > 0 para a H4). Reportar sempre a média e o IC; o p de Wilcoxon é descritivo.\n",
+     "- **H1** é apoiada num conjunto quando o bilhete fica acima dos **três** controles (reinicialização, máscara aleatória e densa estreita) na mesma rodada fixa. Se ganhar só de alguns, o artigo diz de quais.\n",
+     "- O posicionamento frente às árvores é descritivo: reportar a fração e a diferença absoluta, sem afirmar apoio ou rejeição.\n",
+@@ -1382,7 +1546,7 @@
+    "source": [
+     "## 6. Salvar no git\n",
+     "\n",
+-    "A partir da versão 4.1, o commit vai para a branch atual (a `main`); a branch `protocolo-v2` deixou de ser usada. Os resultados ficam fora do commit (`results/`, `checkpoints/` e `legado/` estão no `.gitignore`)."
++    "O commit vai para a `main`. Os resultados da matriz (`results/matriz_v4_2_*`) já estão no repositório desde 15/11 (commit `12276a3`); `checkpoints/` e `results/piloto*/` continuam no `.gitignore`.\n"
+    ]
+   },
+   {
+@@ -1402,7 +1566,7 @@
+    ],
+    "source": [
+     "!git add src/lth/aggregate.py tests/test_aggregate.py notebooks/06_agregacao.ipynb\n",
+-    "!git commit -m \"aggregate.py: contrastes confirmatórios H1 (três controles) e H4; árvores como análise descritiva\""
++    "!git commit -m \"06 sobre a matriz: densa degenerada, leituras da H1 e da H4 e D(bilhete) - D(máscara aleatória) (notas de 14/11)\"\n"
+    ]
+   }
+  ],
+diff --git a/scripts/rodar_matriz.py b/scripts/rodar_matriz.py
+index db8320a..1bf7976 100755
+--- a/scripts/rodar_matriz.py
++++ b/scripts/rodar_matriz.py
+@@ -168,19 +168,23 @@ def status_de(conjunto, semente):
+         ok = n_imp == R + 1 and n_ctrl == 2 * len(fixas) and n_densa == len(fixas) and n_arv == 2
+         completo &= ok
+         linha[f"+{nivel:.0%}"] = f"poda {n_imp:2d}/{R + 1} ctrl {n_ctrl:2d}/{2 * len(fixas)} densa {n_densa}/{len(fixas)} árv {n_arv}/2"
+-    teste = (RAIZ / "results" / cfg["experimento"] / "teste" / f"s{semente}" / "avaliacao.json").exists()
++    teste = all((RAIZ / "results" / config_do_nivel(cfg, n)["experimento"] / "teste" / f"s{semente}"
++                 / "avaliacao.json").exists() for n in cfg["avaliacao"]["niveis_ruido"])
+     return linha, completo, teste
+ 
+ 
+ def mostrar_status(conjuntos, sementes_):
+-    total, prontos = 0, 0
++    total, prontos, testados = 0, 0, 0
+     for s in sementes_:
+         for c in conjuntos:
+             linha, completo, teste = status_de(c, s)
+             total += 1
+             prontos += completo
+-            print(f"s{s} {c:15s} {'PRONTO' if completo else 'falta '} | " + " | ".join(f"{k}: {v}" for k, v in linha.items()))
+-    print(f"\n{prontos}/{total} combinações (semente, conjunto) com todos os treinos feitos.")
++            testados += teste
++            print(f"s{s} {c:15s} {'PRONTO' if completo else 'falta '} {'teste ok' if teste else 'sem teste'} | "
++                  + " | ".join(f"{k}: {v}" for k, v in linha.items()))
++    print(f"\n{prontos}/{total} combinações (semente, conjunto) com todos os treinos feitos; "
++          f"{testados}/{total} com o teste calculado nos três níveis.")
+     return prontos == total
+ 
+ 
+diff --git a/src/lth/aggregate.py b/src/lth/aggregate.py
+index df6c840..18694bc 100644
+--- a/src/lth/aggregate.py
++++ b/src/lth/aggregate.py
+@@ -12,6 +12,11 @@
+ # cada um: média, desvio, intervalo de confiança bootstrap de 95% (percentil, reamostrando sementes) e o
+ # p-valor do teste de Wilcoxon só como descritivo (com 5 pares, o menor p bilateral possível é 0,0625).
+ # Os D dos controles e as demais tabelas são exploratórios (contrastes_exploratorios).
++# Notas de leitura de 14/11 (docs/decisoes/2026-11-14_*.md), registradas antes do teste da matriz:
++#   - densa estreita DEGENERADA quando a última camada oculta tem 2 unidades ou menos: o contraste
++#     bilhete - densa estreita é reportado, marcado como não informativo, e fica fora da leitura da H1
++#     (leitura_h1 mostra também a versão com esses contrastes incluídos, como sensibilidade);
++#   - contraste exploratório D(bilhete) - D(máscara aleatória), com a regra de exclusão por colapso.
+ 
+ import json
+ from pathlib import Path
+@@ -23,6 +28,7 @@ from lth.ruido import COLAPSO
+ 
+ N_BOOTSTRAP = 10_000
+ NIVEL_CONFIANCA = 0.95
++LARGURA_MINIMA_DENSA = 2   # nota de 14/11: última camada oculta com 2 unidades ou menos = densa degenerada
+ 
+ 
+ def ler_avaliacoes(raiz=".", experimentos=None):
+@@ -35,6 +41,38 @@ def ler_avaliacoes(raiz=".", experimentos=None):
+     return pd.DataFrame(linhas)
+ 
+ 
++def nome_do_nivel(experimento, nivel):
++    # Pasta de resultados de um nível de ruído (mesma regra de lth.ruido.config_do_nivel).
++    return experimento if nivel == 0 else f"{experimento}_ruido{round(nivel * 100):03d}"
++
++
++def anexar_larguras(avaliacoes, raiz="."):
++    # Acrescenta às linhas da densa estreita as larguras usadas no treino (lidas de
++    # results/<experimento do nível>/densa_estreita/s<semente>/rodada_XX.json) e a marca densa_degenerada.
++    # As larguras dependem só do número de pesos e do número de atributos, então são as mesmas entre sementes.
++    a = avaliacoes.copy()
++    larg, degen = [], []
++    for _, l in a.iterrows():
++        if l["metodo"] != "densa_estreita":
++            larg.append(None); degen.append(False)
++            continue
++        arq = (Path(raiz) / "results" / nome_do_nivel(l["experimento"], l["nivel"]) / "densa_estreita"
++               / f"s{int(l['semente'])}" / f"rodada_{int(l['rodada']):02d}.json")
++        w = json.loads(arq.read_text(encoding="utf-8"))["resumo"]["larguras"] if arq.exists() else None
++        larg.append(tuple(w) if w else None)
++        degen.append(bool(w) and w[-1] <= LARGURA_MINIMA_DENSA)
++    a["larguras"], a["densa_degenerada"] = larg, degen
++    return a
++
++
++def _degenerada(df, rodada):
++    # A densa estreita da rodada é degenerada se alguma semente estiver marcada (as larguras são as mesmas).
++    if "densa_degenerada" not in df:
++        return False
++    sel = df[(df["metodo"] == "densa_estreita") & (df["rodada"] == rodada)]
++    return bool(sel["densa_degenerada"].any())
++
++
+ def resumo_pareado(diferencas, semente=0):
+     d = np.asarray([x for x in diferencas if not pd.isna(x)], dtype=float)
+     saida = {"n_sementes": len(d), "media": float(d.mean()) if len(d) else np.nan,
+@@ -64,16 +102,17 @@ def _diferencas_por_semente(conjunto_df):
+     sem = conjunto_df[conjunto_df["nivel"] == 0.0]
+     rodadas = sorted(int(r) for r in sem.loc[sem["metodo"] == "bilhete", "rodada"].dropna().unique())
+ 
+-    def soltar(hipotese, contraste, nivel, rodada, serie):
++    def soltar(hipotese, contraste, nivel, rodada, serie, nao_informativo=False):
+         for s, v in serie.dropna().items():
+             linhas.append({"hipotese": hipotese, "contraste": contraste, "nivel": nivel, "rodada": rodada,
+-                           "semente": s, "diferenca": float(v)})
++                           "semente": s, "diferenca": float(v), "nao_informativo": nao_informativo})
+ 
+     for r in [r for r in rodadas if r > 0]:
+         b = _acc(sem, "bilhete", r)["acc_teste"]
+         for ctrl, nome in (("reinicializacao", "bilhete - reinicialização"), ("mascara_aleatoria", "bilhete - máscara aleatória")):
+             soltar("H1", nome, 0.0, r, b - _acc(sem, ctrl, r)["acc_teste"])
+-        soltar("H1", "bilhete - densa estreita (parâmetros)", 0.0, r, b - _acc(sem, "densa_estreita", r)["acc_teste"])
++        soltar("H1", "bilhete - densa estreita (parâmetros)", 0.0, r, b - _acc(sem, "densa_estreita", r)["acc_teste"],
++               nao_informativo=_degenerada(sem, r))
+ 
+     # H4: D = Δ(MLP densa) - Δ(bilhete)
+     for nivel in sorted(n for n in conjunto_df["nivel"].unique() if n > 0):
+@@ -94,10 +133,38 @@ def contrastes_confirmatorios(avaliacoes):
+             continue
+         for chave, g in difs.groupby(["hipotese", "contraste", "nivel", "rodada"], dropna=False):
+             saida.append({"conjunto": conjunto, "hipotese": chave[0], "contraste": chave[1], "nivel": chave[2],
+-                          "rodada": chave[3], **resumo_pareado(g["diferenca"])})
++                          "rodada": chave[3], **resumo_pareado(g["diferenca"]),
++                          "nao_informativo": bool(g["nao_informativo"].any())})
+     return pd.DataFrame(saida)
+ 
+ 
++def leitura_h1(conf, incluir_nao_informativos=False):
++    # Leitura da H1 por (conjunto, rodada): apoiada quando o IC 95% inteiro fica acima de zero nos TRÊS
++    # controles (decisão de 11/11). Contrastes não informativos (densa degenerada, nota de 14/11) ficam de
++    # fora, a não ser em incluir_nao_informativos=True (análise de sensibilidade).
++    h1 = conf[conf["hipotese"] == "H1"]
++    saida = []
++    for (conjunto, rodada), g in h1.groupby(["conjunto", "rodada"]):
++        validos = g if incluir_nao_informativos else g[~g["nao_informativo"]]
++        acima = validos.set_index("contraste")["ic_inf"] > 0
++        n_fora = len(g) - len(validos)
++        if n_fora:
++            situacao = ("apoiada nos controles informativos" if acima.all() else "não apoiada") + \
++                       f" ({n_fora} contraste não informativo)"
++        else:
++            situacao = "apoiada" if acima.all() else "não apoiada"
++        saida.append({"conjunto": conjunto, "rodada": rodada, "situacao": situacao,
++                      "controles_vencidos": ", ".join(c.replace("bilhete - ", "") for c, v in acima.items() if v) or "—"})
++    return pd.DataFrame(saida)
++
++
++def leitura_h4(conf):
++    # Leitura da H4 por (conjunto, nível, rodada): apoiada quando o IC 95% de D(bilhete) fica acima de zero.
++    h4 = conf[conf["hipotese"] == "H4"].copy()
++    h4["situacao"] = np.where(h4["ic_inf"] > 0, "apoiada", np.where(h4["ic_sup"] < 0, "contrária", "inconclusiva"))
++    return h4[["conjunto", "nivel", "rodada", "media", "ic_inf", "ic_sup", "situacao"]]
++
++
+ def posicionamento_arvores(avaliacoes):
+     # Análise DESCRITIVA (antes H2): distância entre o bilhete escolhido pela validação e a melhor árvore
+     # escolhida pela validação, sem ruído. Mesmo formato dos contrastes, mas fora dos confirmatórios: o
+@@ -133,5 +200,14 @@ def contrastes_exploratorios(avaliacoes):
+                     colapso = a0["fracao_classe_mais_prevista_val"].fillna(0) >= COLAPSO
+                     d = (delta_densa - (a0["acc_teste"] - a1["acc_teste"])).where(~colapso)
+                     saida.append({"conjunto": conjunto, "contraste": f"D {metodo}", "nivel": nivel, "rodada": r,
+-                                  "sementes_excluidas_por_colapso": int(colapso.sum()), **resumo_pareado(d)})
++                                  "sementes_excluidas_por_colapso": int(colapso.sum()), **resumo_pareado(d),
++                                  "nao_informativo": metodo == "densa_estreita" and (_degenerada(sem, r) or _degenerada(com, r))})
++                    if metodo == "mascara_aleatoria":
++                        # Nota de 14/11: D(bilhete) - D(máscara aleatória) = Δ(aleatória) - Δ(bilhete), pareado.
++                        delta_b = _acc(sem, "bilhete", r)["acc_teste"] - _acc(com, "bilhete", r)["acc_teste"]
++                        dd = ((a0["acc_teste"] - a1["acc_teste"]) - delta_b).where(~colapso)
++                        saida.append({"conjunto": conjunto, "contraste": "D bilhete - D mascara_aleatoria",
++                                      "nivel": nivel, "rodada": r,
++                                      "sementes_excluidas_por_colapso": int(colapso.sum()), **resumo_pareado(dd),
++                                      "nao_informativo": False})
+     return pd.DataFrame(saida)
+diff --git a/tests/test_aggregate.py b/tests/test_aggregate.py
+index 305a4e1..4067d76 100644
+--- a/tests/test_aggregate.py
++++ b/tests/test_aggregate.py
+@@ -2,7 +2,10 @@ import numpy as np
+ import pandas as pd
+ import pytest
+ 
+-from lth.aggregate import contrastes_confirmatorios, contrastes_exploratorios, posicionamento_arvores, resumo_pareado
++import json
++
++from lth.aggregate import (anexar_larguras, contrastes_confirmatorios, contrastes_exploratorios, leitura_h1, leitura_h4,
++                           posicionamento_arvores, resumo_pareado)
+ 
+ 
+ def avaliacoes_sinteticas(n_sementes=5):
+@@ -12,7 +15,8 @@ def avaliacoes_sinteticas(n_sementes=5):
+     for s in range(n_sementes):
+         e = rng.normal(0, 0.002)
+         def add(nivel, metodo, rodada, acc, val=None, frac=0.5):
+-            linhas.append({"conjunto": "sintetico", "semente": s, "nivel": nivel, "metodo": metodo, "rodada": rodada,
++            linhas.append({"conjunto": "sintetico", "experimento": "exp", "semente": s, "nivel": nivel,
++                           "metodo": metodo, "rodada": rodada,
+                            "Pm": 1.0, "acc_teste": acc + e, "acc_val": acc if val is None else val,
+                            "fracao_classe_mais_prevista_val": frac})
+         add(0.0, "bilhete", 0, 0.80); add(1.0, "bilhete", 0, 0.77)
+@@ -57,3 +61,37 @@ def test_exploratorios_excluem_colapso():
+     assert e.loc["D mascara_aleatoria", "sementes_excluidas_por_colapso"] == 5
+     assert e.loc["D mascara_aleatoria", "n_sementes"] == 0
+     assert e.loc["D reinicializacao", "media"] == pytest.approx(0.02)
++
++
++def test_d_bilhete_menos_d_aleatoria():
++    # Δ aleatória com ruído = 0,50 - 0,70 = -0,20, mas a aleatória colapsou sem ruído: as 5 sementes saem.
++    e = contrastes_exploratorios(avaliacoes_sinteticas()).set_index("contraste")
++    assert e.loc["D bilhete - D mascara_aleatoria", "sementes_excluidas_por_colapso"] == 5
++    # sem colapso: Δ aleatória 0,02 e Δ bilhete 0,01 -> D(bilhete) - D(aleatória) = 0,01
++    a = avaliacoes_sinteticas()
++    a.loc[a["metodo"] == "mascara_aleatoria", "fracao_classe_mais_prevista_val"] = 0.5
++    a.loc[(a["metodo"] == "mascara_aleatoria") & (a["nivel"] == 0.0), "acc_teste"] += 0.30   # 0,80 sem ruído
++    a.loc[(a["metodo"] == "mascara_aleatoria") & (a["nivel"] == 1.0), "acc_teste"] += 0.08   # 0,78 com ruído
++    e = contrastes_exploratorios(a).set_index("contraste")
++    assert e.loc["D bilhete - D mascara_aleatoria", "media"] == pytest.approx(0.01)
++
++
++def test_densa_degenerada_fica_fora_da_leitura(tmp_path):
++    a = avaliacoes_sinteticas()
++    for s in range(5):
++        for nivel, pasta in ((0.0, "exp"), (1.0, "exp_ruido100")):
++            d = tmp_path / "results" / pasta / "densa_estreita" / f"s{s}"
++            d.mkdir(parents=True)
++            (d / "rodada_05.json").write_text(json.dumps({"resumo": {"larguras": [3, 2, 1]}}))
++    a = anexar_larguras(a, raiz=tmp_path)
++    assert a.loc[a["metodo"] == "densa_estreita", "densa_degenerada"].all()
++    conf = contrastes_confirmatorios(a)
++    densa = conf[conf["contraste"] == "bilhete - densa estreita (parâmetros)"]
++    assert densa["nao_informativo"].all()
++    # a máscara aleatória (0,50) e a reinicialização ficam abaixo do bilhete em todas as sementes
++    l = leitura_h1(conf).set_index("rodada")
++    assert "não informativo" in l.loc[5, "situacao"]
++    assert leitura_h1(conf, incluir_nao_informativos=True).set_index("rodada").loc[5, "situacao"] in ("apoiada", "não apoiada")
++    e = contrastes_exploratorios(a).set_index("contraste")
++    assert e.loc["D densa_estreita", "nao_informativo"]
++    assert set(leitura_h4(conf)["situacao"]) <= {"apoiada", "contrária", "inconclusiva"}
