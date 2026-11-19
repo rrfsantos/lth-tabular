@@ -126,3 +126,15 @@ def test_controles_so_nas_rodadas_fixas(tmp_path):
                        carregar=carregar_sintetico, log=lambda *_: None)
     assert [r["rodada"] for r in res[0.0]["controles"]["reinicializacao"]] == [2, 4]
     assert len(res[0.0]["imp"]) == 5   # a poda iterativa continua com todas as rodadas
+
+
+def test_config_do_nivel_ruido_por_semente():
+    # 19/11/2026: com ruido_por_semente, só os níveis com ruído usam semente_ruido = semente.
+    from lth.ruido import config_do_nivel
+    base = {"conjunto": "x", "experimento": "e_x", "semente": 3, "semente_ruido": 0}
+    assert config_do_nivel(base, 0.5)["semente_ruido"] == 0                     # sem a opção: como antes
+    com = {**base, "ruido_por_semente": True}
+    assert config_do_nivel(com, 0.0)["semente_ruido"] == 0                      # nível 0 não muda
+    assert config_do_nivel(com, 0.5)["semente_ruido"] == 3
+    assert config_do_nivel(com, 1.0)["experimento"] == "e_x_ruido100"
+    assert config_do_nivel({**com, "semente": 0}, 1.0)["semente_ruido"] == 0    # semente 0 não muda

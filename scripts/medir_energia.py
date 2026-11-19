@@ -13,11 +13,17 @@ Nada em results/matriz_v4_2_* é lido para treinar nem alterado: a matriz e o te
 Como bônus, --resumo confere se a acurácia de validação de cada treino repetido coincide com a da matriz
 (mesma GPU e determinismo ligado: deveria coincidir).
 
+Mudança de 19/11/2026 (sugestão do orientador; docs/decisoes/2026-11-19_ruido_por_semente.md): nos níveis com
+ruído, as colunas de ruído passam a ser sorteadas com a semente de inicialização (semente_ruido = semente).
+A semente 0 e o nível sem ruído continuam idênticos à matriz; os níveis +50% e +100% das sementes 1 a 4 são
+experimentos novos, com teste próprio (--teste), e ficam fora da conferência de reprodução.
+
 Uso, na raiz do repositório (com a GPU e o venv ativado; pip install codecarbon antes):
   python scripts/medir_energia.py --status                # o que já foi medido
   python scripts/medir_energia.py                         # mede tudo o que falta (retoma se cair)
   python scripts/medir_energia.py --conjuntos electricity --sementes 0     # um pedaço
   python scripts/medir_energia.py --resumo                # tabelas para o relatório (sem treinar)
+  python scripts/medir_energia.py --teste                 # fase de teste, depois de todos os treinos
 
 Saídas:
   results/energia/tarefas.jsonl     uma linha por treino medido (rótulo, energia, emissões, potências, duração)
@@ -34,6 +40,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -53,6 +60,9 @@ CAMPOS = ("duration", "energy_consumed", "cpu_energy", "gpu_energy", "ram_energy
 
 # o executor passa a gravar em energia_v4_2_<conjunto> e em outro log
 rm.PREFIXO = PREFIXO_ENERGIA
+# 19/11/2026: nos níveis com ruído, as colunas de ruído são sorteadas com a semente de inicialização
+# (docs/decisoes/2026-11-19_ruido_por_semente.md). Só vale para esta repetição; a matriz v4.2 fica como estava.
+rm.CONFIG_BASE["ruido_por_semente"] = True
 rm.ARQ_LOG = RAIZ / "results" / "energia_log.txt"
 log = rm.log
 
@@ -169,6 +179,9 @@ def conferir_reproducao():
     import pandas as pd
     linhas = []
     for arq in (RAIZ / "results").glob(f"{PREFIXO_ENERGIA}_*/*/s*/rodada_*.json"):
+        exp, sem = arq.parts[-4], arq.parts[-2]
+        if re.search(r"_ruido\d+$", exp) and sem != "s0":
+            continue                     # ruído sorteado com a semente (19/11): não é repetição da matriz
         orig = RAIZ / "results" / arq.relative_to(RAIZ / "results").as_posix().replace(
             PREFIXO_ENERGIA, rm.PREFIXO_ORIGINAL, 1)
         if not orig.exists():
@@ -230,6 +243,8 @@ def main():
     ap = argparse.ArgumentParser(description="Repete a matriz v4.2 medindo energia com o CodeCarbon.")
     ap.add_argument("--status", action="store_true", help="só mostra o que já foi medido")
     ap.add_argument("--resumo", action="store_true", help="só gera as tabelas a partir do que já foi medido")
+    ap.add_argument("--teste", action="store_true",
+                    help="fase de teste dos experimentos medidos (depois de todos os treinos; plano congelado antes)")
     ap.add_argument("--conjuntos", nargs="+", default=rm.CONJUNTOS)
     ap.add_argument("--sementes", nargs="+", type=int, default=rm.SEMENTES)
     ap.add_argument("--intervalo", type=float, default=5.0, help="segundos entre medidas de potência (padrão 5)")
@@ -250,8 +265,13 @@ def main():
         sys.exit("Sem GPU. Ative a GPU (ou use --cpu só para testar o script).")
     commit = rm.conferir_git(args.forcar)
     hw = rm.conferir_hardware(dispositivo, args.forcar)   # mesma GPU da matriz (results/matriz_hardware.json)
+    if args.teste:
+        log(f"=== fase teste (ruído por semente) · commit {commit} · {hw['gpu']}")
+        rm.testar(args.conjuntos, args.sementes, dispositivo)
+        log("=== fase teste concluída")
+        return
     log(f"=== medição de energia · commit {commit} · {hw['gpu']} · conjuntos {args.conjuntos} · "
-        f"sementes {args.sementes}")
+        f"sementes {args.sementes} · ruído sorteado com a semente")
     iniciar_rastreador(args.intervalo)
     instalar_medicao()
     try:

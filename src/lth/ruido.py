@@ -45,9 +45,15 @@ def nome_experimento(base, nivel):
 def config_do_nivel(config, nivel):
     # O nível 0 usa o próprio experimento base: são os mesmos treinos dos notebooks 02 a 04 (mesma
     # assinatura), então nada é treinado de novo. Os níveis com ruído ganham o sufixo _ruidoNNN.
+    # ruido_por_semente (decisão de 19/11/2026, sugestão do orientador): nos níveis com ruído, as colunas de
+    # ruído passam a ser sorteadas com a semente de inicialização (semente_ruido = semente), para que o IC
+    # entre sementes inclua a variação do sorteio do ruído. A semente 0 e o nível 0 não mudam.
     base = config.get("experimento", config["conjunto"])
     nome = base if nivel == 0 else nome_experimento(base, nivel)
-    return {**config, "experimento": nome, "atributos_ruido": float(nivel)}
+    cfg = {**config, "experimento": nome, "atributos_ruido": float(nivel)}
+    if nivel != 0 and config.get("ruido_por_semente"):
+        cfg["semente_ruido"] = int(config["semente"])
+    return cfg
 
 
 def rodar_niveis(config, niveis, dispositivo="cpu", raiz=".", n_iter_arvores=20, controles=CONTROLES,
