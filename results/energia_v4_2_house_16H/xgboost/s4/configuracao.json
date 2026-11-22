@@ -1,0 +1,51 @@
+{
+ "hash": "c0590ba81d10",
+ "campos": {
+  "versao": 3,
+  "tipo": "arvores",
+  "codigo": {
+   "lth.data": "113e530dd264",
+   "lth.metrics": "65c32c01096f",
+   "lth.baselines": "e6948a7b9a5a"
+  },
+  "conjunto": "house_16H",
+  "atributos_ruido": 0.0,
+  "sementes": {
+   "divisao": 0,
+   "inicializacao": 4,
+   "ruido": 0
+  },
+  "dados": {
+   "max_treino": 10000,
+   "normalizacao": "quantil"
+  },
+  "impressao_dados": "b88e963dc38c",
+  "particoes": {
+   "treino": "bcc21be57db9",
+   "val": "cd43f945b41a",
+   "teste": "a045a9b3ff23"
+  },
+  "classe_1_por_particao": {
+   "treino": 0.5036,
+   "val": 0.5041,
+   "teste": 0.4862
+  },
+  "extra": {
+   "n_iter": 20
+  }
+ },
+ "commit": "44dda39",
+ "ambiente": {
+  "python": "3.12.3",
+  "numpy": "2.1.3",
+  "torch": "2.5.0+cu124",
+  "sklearn": "1.7.0",
+  "xgboost": "3.4.1",
+  "pandas": "2.3.0",
+  "cuda": "12.4",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cudnn_deterministico": true
+ },
+ "criado_em": "2026-11-22T05:59:07",
+ "descricao": "linha de base: xgboost"
+}

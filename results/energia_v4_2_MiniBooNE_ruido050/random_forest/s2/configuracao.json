@@ -1,0 +1,51 @@
+{
+ "hash": "fff139f1eceb",
+ "campos": {
+  "versao": 3,
+  "tipo": "arvores",
+  "codigo": {
+   "lth.data": "113e530dd264",
+   "lth.metrics": "65c32c01096f",
+   "lth.baselines": "e6948a7b9a5a"
+  },
+  "conjunto": "MiniBooNE",
+  "atributos_ruido": 0.5,
+  "sementes": {
+   "divisao": 0,
+   "inicializacao": 2,
+   "ruido": 2
+  },
+  "dados": {
+   "max_treino": 10000,
+   "normalizacao": "quantil"
+  },
+  "impressao_dados": "41009f5da001",
+  "particoes": {
+   "treino": "afa21224cbcf",
+   "val": "a61976cb5cf4",
+   "teste": "f72b56850a97"
+  },
+  "classe_1_por_particao": {
+   "treino": 0.5051,
+   "val": 0.5041,
+   "teste": 0.5002
+  },
+  "extra": {
+   "n_iter": 20
+  }
+ },
+ "commit": "44dda39",
+ "ambiente": {
+  "python": "3.12.3",
+  "numpy": "2.1.3",
+  "torch": "2.5.0+cu124",
+  "sklearn": "1.7.0",
+  "xgboost": "3.4.1",
+  "pandas": "2.3.0",
+  "cuda": "12.4",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cudnn_deterministico": true
+ },
+ "criado_em": "2026-11-21T02:17:42",
+ "descricao": "linha de base: random_forest"
+}

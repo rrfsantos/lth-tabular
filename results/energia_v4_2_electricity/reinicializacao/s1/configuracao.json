@@ -1,0 +1,70 @@
+{
+ "hash": "6a05aa1462ab",
+ "campos": {
+  "versao": 3,
+  "tipo": "controle",
+  "codigo": {
+   "lth.data": "113e530dd264",
+   "lth.metrics": "65c32c01096f",
+   "lth.models": "adacc2d7c7f6",
+   "lth.masks": "b0b4162270a1",
+   "lth.train": "0090880f9349",
+   "lth.pruning.imp": "2b2cd8fe7470",
+   "lth.pruning.controles": "029089becb2f"
+  },
+  "conjunto": "electricity",
+  "atributos_ruido": 0.0,
+  "sementes": {
+   "divisao": 0,
+   "inicializacao": 1,
+   "ruido": 0
+  },
+  "dados": {
+   "max_treino": 10000,
+   "normalizacao": "quantil"
+  },
+  "impressao_dados": "6771fd331530",
+  "particoes": {
+   "treino": "d73d0ce19fd3",
+   "val": "844841bbec41",
+   "teste": "10df65605334"
+  },
+  "classe_1_por_particao": {
+   "treino": 0.5027,
+   "val": 0.484,
+   "teste": 0.4994
+  },
+  "modelo": {
+   "ocultas": [
+    512,
+    256,
+    128
+   ]
+  },
+  "treino": {
+   "taxa": 0.0003,
+   "batch": 512,
+   "max_iteracoes": 50000,
+   "avaliar_a_cada": 100,
+   "paciencia": null
+  },
+  "poda": {
+   "taxa_oculta": 0.2,
+   "taxa_saida": 0.1
+  }
+ },
+ "commit": "9d3b17a",
+ "ambiente": {
+  "python": "3.12.3",
+  "numpy": "2.1.3",
+  "torch": "2.5.0+cu124",
+  "sklearn": "1.7.0",
+  "xgboost": "3.4.1",
+  "pandas": "2.3.0",
+  "cuda": "12.4",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cudnn_deterministico": true
+ },
+ "criado_em": "2026-11-19T11:01:49",
+ "descricao": "controle: reinicializacao"
+}
