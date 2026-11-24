@@ -2,6 +2,12 @@
 
 16/11/2026 · Renata Santos
 
+> **Atualização (24/11/2026).** Este documento descreve a matriz v4.2 com as colunas de ruído fixas
+> (`semente_ruido = 0`). Desde 19/11, a análise principal da H4 usa a repetição com energia, em que as colunas de
+> ruído são sorteadas com a semente de inicialização; os números dessa análise, a sensibilidade com o ruído fixo e a
+> energia estão em [`contrastes_v4_2.md`](contrastes_v4_2.md) e [`energia_v4_2.md`](energia_v4_2.md). As conclusões
+> deste documento se mantêm: na H4, 3 de 50 pontos mudam de categoria entre os dois esquemas e nenhum inverte o sinal.
+
 ## Resumo
 
 A H1 (bilhete premiado) só foi apoiada em MagicTelescope (rodadas 10, 15 e 21) e house_16H (rodada 21); a H4 (robustez a ruído) foi apoiada em quatro dos cinco conjuntos nas podas fortes e foi contrária no Bioresponse. A matriz definitiva cobriu 5 conjuntos × 5 sementes × 3 níveis de ruído (3.105 treinos de redes e 150 buscas de árvores, cerca de 76 h numa RTX 4060), com o teste calculado uma única vez em 15/11/2026, depois de congeladas as escolhas.
@@ -42,7 +48,7 @@ A divisão segue o benchmark: 70% das linhas para treino, truncado em 10.000; os
 
 ### Atributos de ruído (H4)
 
-Cada conjunto é repetido com +50% e +100% de atributos de ruído: colunas gaussianas padrão, independentes do alvo, em número igual a metade ou ao total dos atributos originais (de 7 para 11 e 14 no electricity; de 419 para 629 e 838 no Bioresponse). As colunas são geradas com semente fixa (`semente_ruido = 0`), antes da divisão e da normalização, e são as mesmas para as cinco sementes. Todo o experimento (poda, controles, densa estreita e árvores) é repetido em cada nível.
+Cada conjunto é repetido com +50% e +100% de atributos de ruído: colunas gaussianas padrão, independentes do alvo, em número igual a metade ou ao total dos atributos originais (de 7 para 11 e 14 no electricity; de 419 para 629 e 838 no Bioresponse). As colunas são geradas com semente fixa (`semente_ruido = 0`), antes da divisão e da normalização, e são as mesmas para as cinco sementes. Na repetição com energia (desde 19/11), as colunas passam a ser sorteadas com a semente de inicialização, para que o intervalo de confiança inclua a variação do ruído. Todo o experimento (poda, controles, densa estreita e árvores) é repetido em cada nível.
 
 ### Modelo e treinamento
 
@@ -92,10 +98,12 @@ Rodadas com early stopping depois de 40.000 iterações (80% do teto) têm veloc
 
 ### Desvios do protocolo
 
-Todos foram registrados no repositório antes do cálculo do teste da matriz.
+Os de 11 a 14/11 foram registrados no repositório antes do cálculo do teste da matriz; os de 19 e 23/11 são análises posteriores, declaradas como tal.
 
 | Data | Decisão | Motivo e momento |
 | --- | --- | --- |
+| 23/11/2026 | Diagnóstico da taxa de aprendizado com Optuna (TPE de 10⁻⁵ a 10⁻², mesmo critério da seleção) | Pergunta do orientador; depois do teste, sem alterar H1 nem H4 (análise de robustez da escolha) |
+| 19/11/2026 | Colunas de ruído sorteadas com a semente de inicialização, na repetição com energia | Sugestão do orientador; experimento novo com teste próprio, depois do teste da matriz; ruído fixo fica como sensibilidade |
 | 14/11/2026 | Contraste exploratório D(bilhete) − D(máscara aleatória) e regra de atribuição da robustez | Observação na validação, com a matriz em andamento; o critério confirmatório da H4 não mudou |
 | 14/11/2026 | Regra da densa estreita degenerada | Larguras visíveis no registro do treino; depois da validação de 3 a 4 sementes, antes do teste |
 | 12/11/2026 | Inclusão de house_16H e MiniBooNE (cinco conjuntos em vez de três) | Recomendação da seleção de conjuntos de 03/11; antes de qualquer resultado deles |
@@ -166,7 +174,7 @@ Em dados tabulares, a poda iterativa produz sub-redes muito esparsas que treinam
 Limitações:
 
 - Cinco sementes e uma única partição por conjunto: os ICs refletem a variabilidade do treino, não a da amostra.
-- Uma única arquitetura (512–256–128) e uma única taxa de aprendizado (3×10⁻⁴), escolhida na MLP densa sem ruído.
+- Uma única arquitetura (512–256–128) e uma única taxa de aprendizado (3×10⁻⁴), escolhida na MLP densa sem ruído; o diagnóstico com Optuna (23/11) confere se a grade deixou de fora uma taxa melhor.
 - Árvores com busca de 20 configurações, bem menor que a do benchmark.
 - Duas regras de leitura (densa degenerada e origem da robustez) foram fixadas em 14/11, com a matriz em andamento, embora antes do teste.
 
@@ -181,7 +189,8 @@ Todos os números deste documento vêm do repositório privado rrfsantos/lth-tab
 | Plano congelado | `results/matriz_v4_2_*/congelamento.json` (15/11/2026, 15:25) |
 | Contrastes e leituras | `notebooks/06_agregacao.ipynb` e `src/lth/aggregate.py` (commits 465bf9c e 8ac2e76) |
 | Figuras | `notebooks/08_figuras.ipynb` e `paper/figuras/matriz_*.pdf` (commit 7a1b01b) |
-| Decisões e desvios | `docs/decisoes/` (11/11, 12/11 e 14/11) |
+| Decisões e desvios | `docs/decisoes/` (11/11, 12/11, 14/11, 19/11 e 23/11) |
+| Repetição com energia | `results/energia_v4_2_*`, `results/energia/` e `docs/resultados/energia_v4_2.md` (commit 5965f98) |
 
 Para regenerar: rodar o notebook 06 e depois o 08, na raiz do repositório. As redes só se repetem bit a bit na mesma GPU (RTX 4060 Laptop, PyTorch 2.5.0, CUDA 12.4).
 

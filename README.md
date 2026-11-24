@@ -7,6 +7,12 @@ A matriz definitiva (v4.2) rodou de 12 a 15/11/2026 e o teste foi calculado uma 
 congeladas as escolhas. Metodologia, resultados e discussão estão em
 [`docs/resultados/metodologia_e_resultados.md`](docs/resultados/metodologia_e_resultados.md).
 
+De 18 a 22/11 a matriz foi repetida inteira medindo energia e emissões com o CodeCarbon (exigência do enunciado),
+já com as colunas de ruído sorteadas com a semente de inicialização (sugestão do orientador, 19/11). Essa repetição
+é a análise principal da H4; a matriz com ruído fixo fica como análise de sensibilidade. Resumos:
+[`docs/resultados/contrastes_v4_2.md`](docs/resultados/contrastes_v4_2.md) (H1, H4, árvores e sensibilidade) e
+[`docs/resultados/energia_v4_2.md`](docs/resultados/energia_v4_2.md) (energia e CO2eq).
+
 ## Hipóteses
 
 Reorganizadas em 11/11/2026, antes da matriz ([decisão](docs/decisoes/2026-11-11_reorganizacao_hipoteses.md)).
@@ -23,7 +29,9 @@ A antiga H3 (densa estreita) virou o terceiro controle da H1.
 
 **Resultado em uma linha:** a H1 foi apoiada em 4 das 25 combinações de conjunto e rodada (MagicTelescope nas
 rodadas 10, 15 e 21; house_16H na 21); a H4 foi apoiada nas podas fortes de quatro conjuntos e foi contrária no
-Bioresponse; a robustez vem da conectividade esparsa, não da estrutura escolhida pela poda.
+Bioresponse; a robustez vem da conectividade esparsa, não da estrutura escolhida pela poda. As conclusões são as
+mesmas com o ruído fixo e com o ruído sorteado por semente (3 de 50 pontos da H4 mudam de categoria, nenhum inverte
+o sinal). A poda não reduz a energia do treino (≈ 1 Wh por treino em qualquer rodada).
 
 ## Matriz definitiva (v4.2)
 
@@ -34,6 +42,18 @@ Bioresponse; a robustez vem da conectividade esparsa, não da estrutura escolhid
 - **Volume:** 3.105 treinos de redes e 150 buscas de árvores (≈ 76 h numa RTX 4060 Laptop, WSL); 75 avaliações de
   teste, 1.800 pontos.
 - **Experimentos:** `matriz_v4_2_<conjunto>`, com o sufixo `_ruido050` ou `_ruido100` nos níveis com ruído.
+
+## Repetição com energia e diagnóstico da taxa
+
+- **Repetição com energia (`energia_v4_2_<conjunto>`, 18 a 22/11):** os mesmos 3.105 treinos e 150 buscas de árvores,
+  com o mesmo código, medidos com o CodeCarbon (OfflineEmissionsTracker, fator do Brasil). Nos níveis com ruído das
+  sementes 1 a 4, as colunas de ruído são sorteadas com a semente de inicialização
+  ([decisão](docs/decisoes/2026-11-19_ruido_por_semente.md)); a semente 0 e o nível sem ruído são idênticos à matriz
+  (1.435 treinos comparados, 100% iguais). Total: 3,09 kWh e 0,304 kg CO2eq em ≈ 79 h. Só a GPU é medida (NVML);
+  CPU e RAM são estimadas pelo CodeCarbon.
+- **Diagnóstico da taxa de aprendizado com Optuna (24/11):** busca TPE de 10⁻⁵ a 10⁻² com o treino e o critério da
+  seleção, para conferir se a grade (3×10⁻⁴, 10⁻³, 3×10⁻³) deixou de fora uma taxa claramente melhor. Não altera
+  H1 nem H4 ([decisão](docs/decisoes/2026-11-23_diagnostico_optuna.md)); resultado em `results/optuna_taxa/resumo.csv`.
 
 ## Estrutura
 
@@ -46,6 +66,7 @@ src/lth/            biblioteca
   pruning/          poda iterativa (imp.py), controles, máscara aleatória; one-shot e SNIP (H5)
   baselines.py      XGBoost, Random Forest e MLP densa estreita
   selecao.py        escolha da taxa de aprendizado por conjunto
+  diagnostico_taxa.py  regra de decisão do diagnóstico da taxa com Optuna
   ruido.py          níveis de ruído e tabelas da H4
   registro.py       assinaturas de configuração e de código, hashes e bloqueio da retomada
   avaliacao.py      congelamento do plano e avaliação final no teste
@@ -54,11 +75,14 @@ src/lth/            biblioteca
 notebooks/          01 a 08 (abaixo), executados e versionados com as saídas
 scripts/
   rodar_matriz.py   executor da matriz definitiva (mesmos módulos dos notebooks)
+  medir_energia.py  repete a matriz medindo energia e CO2eq com o CodeCarbon (ruído por semente)
+  diagnostico_optuna.py  diagnóstico da taxa de aprendizado com Optuna
   manutencao/       scripts pontuais já aplicados (correções, inclusão de conjuntos, registro de notas)
 tests/              pytest da biblioteca (dados, máscaras, treino, controles, ruído, avaliação, agregação)
 docs/
   decisoes/         decisões de protocolo e desvios, com data
-  resultados/       metodologia_e_resultados.md e figuras
+  resultados/       metodologia_e_resultados.md, contrastes_v4_2.md, energia_v4_2.md e figuras
+  fichamentos/      fichamentos das cinco referências
 paper/              main.tex, referencias.bib e figuras (paper/figuras/matriz_*.pdf)
 results/            resultados versionados (JSON); checkpoints ficam fora do git
 ```
@@ -75,7 +99,7 @@ Legado, sem uso na matriz: `scripts/run.py`, `scripts/aggregate.py`, `scripts/pl
 | 03_controles | Reinicialização e máscara aleatória nas rodadas fixas |
 | 04_linhas_de_base | Árvores (20 configurações cada) e MLP densa estreita |
 | 05_ruido | Mesmos treinos com +50% e +100% de ruído; tabelas da H4 em Pm fixo |
-| 06_agregacao | Contrastes confirmatórios com IC 95%, densa degenerada, leituras da H1 e da H4 |
+| 06_agregacao | Contrastes confirmatórios com IC 95%, densa degenerada, leituras da H1 e da H4; no fim, a agregação da repetição com energia e a sensibilidade com o ruído fixo |
 | 07_verificacao_teto | Verificação do teto de iterações com 100.000 iterações |
 | 08_figuras | Figuras da matriz (H1, H4 e árvores) |
 
@@ -102,6 +126,21 @@ python scripts/rodar_matriz.py --fase teste      # congela o plano e calcula o t
 Depois, rodar `notebooks/06_agregacao.ipynb` (contrastes e leituras) e `notebooks/08_figuras.ipynb` (figuras).
 Conferência do teste: `ls results/matriz_v4_2_*/teste/s*/avaliacao.json | wc -l` deve dar 75.
 
+Repetição com energia e diagnóstico da taxa (mesmas travas; um processo de cada vez, porque o CodeCarbon mede a
+máquina inteira):
+
+```bash
+python scripts/medir_energia.py --status         # o que já foi medido
+python scripts/medir_energia.py                  # treina e mede o que falta (retoma se cair)
+python scripts/medir_energia.py --teste          # teste da repetição, depois de todos os treinos
+python scripts/medir_energia.py --resumo         # tabelas de energia e conferência da reprodução
+python scripts/diagnostico_optuna.py             # diagnóstico da taxa (≈ 3 h)
+python scripts/diagnostico_optuna.py --resumo    # veredito por conjunto
+```
+
+A agregação da repetição (H1, H4 e sensibilidade com o ruído fixo) está nas últimas células do notebook 06 e grava
+os CSVs em `results/agregacao_energia_v4_2/`.
+
 Travas do executor: o código de `src/` precisa estar commitado; a GPU fica registrada em
 `results/matriz_hardware.json` e outra GPU é recusada; mudar configuração ou código bloqueia a retomada. As redes
 só se repetem bit a bit na mesma GPU (RTX 4060 Laptop, PyTorch 2.5.0, CUDA 12.4).
@@ -113,6 +152,9 @@ só se repetem bit a bit na mesma GPU (RTX 4060 Laptop, PyTorch 2.5.0, CUDA 12.4
 | Resultados de teste | `results/matriz_v4_2_*/teste/s0` a `s4/avaliacao.json` (commit 12276a3) |
 | Contrastes e leituras | notebook 06 e `src/lth/aggregate.py` (commits 465bf9c e 8ac2e76) |
 | Figuras | notebook 08 e `paper/figuras/matriz_*` (commit 7a1b01b) |
+| Repetição com energia | `results/energia_v4_2_*`, `results/energia/` e `results/energia_log.txt` (commit 5965f98) |
+| Contrastes da repetição | `results/agregacao_energia_v4_2/` e `docs/resultados/contrastes_v4_2.md` (commit 3e7913f) |
+| Diagnóstico da taxa | `results/optuna_taxa/` |
 
 ## Regras do protocolo
 
@@ -128,3 +170,6 @@ só se repetem bit a bit na mesma GPU (RTX 4060 Laptop, PyTorch 2.5.0, CUDA 12.4
 - Grinsztajn, L.; Oyallon, E.; Varoquaux, G. Why do tree-based models still outperform deep learning on typical
   tabular data? NeurIPS Datasets and Benchmarks, 2022.
 - Liu, Z.; Sun, M.; Zhou, T.; Huang, G.; Darrell, T. Rethinking the Value of Network Pruning. ICLR, 2019.
+- Bluteau, R.; Gras, R.; Innes, Z.; Paulin, M. Lottery Ticket Structured Node Pruning for Tabular Datasets. MAKE, 2022.
+- Edelman, B. L.; Goel, S.; Kakade, S.; Malach, E.; Zhang, C. Pareto Frontiers in Deep Feature Learning: Data,
+  Compute, Width, and Luck. NeurIPS, 2023.
