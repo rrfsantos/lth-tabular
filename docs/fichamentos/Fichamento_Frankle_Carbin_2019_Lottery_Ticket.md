@@ -164,8 +164,8 @@ A taxa deve ser boa para a rede densa, permitir igualar a rede original com o me
 
 ## 10.3 O que encontramos em relação ao artigo
 
-- O padrão "reinicialização empata em poda moderada, bilhete vence em poda forte" aparece em parte: em Pm moderado, reinicialização e máscara aleatória empatam com o bilhete; em Pm extremo, a máscara aleatória colapsa e o bilhete a vence por 0,13 a 0,36, mas a reinicialização ou a densa estreita seguem empatadas.
-- A H1 foi apoiada em 4 de 25 combinações (MagicTelescope nas rodadas 10, 15 e 21; house_16H na 21). Em MLPs tabulares, o bilhete existe no sentido fraco (iguala a rede densa até podas fortes), mas raramente se distingue de todos os controles.
+- O padrão "reinicialização empata em poda moderada, bilhete vence em poda forte" aparece em parte: nos nossos resultados, em Pm moderado, reinicialização e máscara aleatória em geral não diferem do bilhete de forma conclusiva ou o superam; em Pm extremo, a acurácia da máscara aleatória cai e o bilhete a vence por 0,13 a 0,36 na rodada 25, mas em geral ao menos um dos outros controles (reinicialização ou densa estreita) não difere dele de forma conclusiva ou o supera.
+- A H1 foi apoiada em 4 de 25 combinações (MagicTelescope nas rodadas 10, 15 e 21; house_16H na 21). Nos nossos experimentos com MLPs tabulares, o bilhete não se distingue de forma consistente de todos os controles.
 - Para a H4, usamos o mesmo bilhete em dados com ruído e comparamos com a MLP densa; isso não tem paralelo no artigo.
 
 # 11. Parágrafo para o artigo

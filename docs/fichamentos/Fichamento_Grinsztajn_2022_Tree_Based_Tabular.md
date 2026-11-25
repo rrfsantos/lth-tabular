@@ -156,11 +156,11 @@ Suavizar o alvo prejudica muito as árvores e pouco as redes. Logo, os alvos dos
 
 ## 10.3 Como o artigo motiva a H4
 
-A Seção 5.3 mostra que atributos não informativos prejudicam as MLPs e a Seção 5.4 liga isso ao fato de a primeira camada misturar todos os atributos. A pergunta que fica, e que o artigo não faz, é se uma MLP **esparsa**, com parte das conexões de entrada removida, é menos afetada. A H4 testa isso com o bilhete: o resultado foi positivo em quatro dos cinco conjuntos nas podas fortes, mas o contraste exploratório com a máscara aleatória indica que o ganho vem da esparsidade em si, e não das conexões escolhidas pela poda.
+A Seção 5.3 mostra que atributos não informativos prejudicam as MLPs e a Seção 5.4 liga isso ao fato de a primeira camada misturar todos os atributos. A pergunta que fica, e que o artigo não faz, é se uma MLP **esparsa**, com parte das conexões de entrada removida, é menos afetada. A H4 testa isso com o bilhete: o resultado foi positivo em quatro dos cinco conjuntos nas podas fortes, mas o nosso contraste exploratório com a máscara aleatória não mostra vantagem consistente das conexões escolhidas pela poda, sem demonstrar que o ganho venha da esparsidade.
 
 ## 10.4 Resultado de posicionamento
 
-Sem ruído, o bilhete escolhido pela validação ficou acima da melhor árvore em MagicTelescope (+0,007) e MiniBooNE (+0,001), empatou em house_16H e ficou abaixo em electricity (−0,048) e Bioresponse (−0,009). Com o orçamento reduzido das árvores, isso não contraria o benchmark: o bilhete só supera as árvores onde a MLP densa já empatava com elas.
+Sem ruído, o bilhete escolhido pela validação ficou acima da melhor árvore em MagicTelescope (+0,007) e MiniBooNE (+0,001), não diferiu de forma conclusiva em house_16H e ficou abaixo em electricity (−0,048) e Bioresponse (−0,009). Com o orçamento reduzido das árvores, isso não contraria o benchmark: o bilhete só supera as árvores onde a MLP densa já tinha desempenho próximo do delas.
 
 # 11. Parágrafo para o artigo
 

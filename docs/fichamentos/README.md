@@ -8,7 +8,7 @@ Fichamentos dos cinco artigos citados na metodologia e na resposta ao professor 
 | [Fichamento_Grinsztajn_2022_Tree_Based_Tabular.md](Fichamento_Grinsztajn_2022_Tree_Based_Tabular.md) | Grinsztajn, Oyallon e Varoquaux (NeurIPS 2022) | Conjuntos, partição, pré-processamento, atributos de ruído e comparação com árvores |
 | [Fichamento_Bluteau_2022_Structured_Node_Pruning.md](Fichamento_Bluteau_2022_Structured_Node_Pruning.md) | Bluteau et al. (MAKE 2022) | Trabalho relacionado mais próximo (LTH tabular com poda de neurônios); motivação da H4 |
 | [Fichamento_Liu_2019_Rethinking_Network_Pruning.md](Fichamento_Liu_2019_Rethinking_Network_Pruning.md) | Liu et al. (ICLR 2019) | Controle de densa estreita (Scratch-E) e regime de taxa de aprendizado |
-| [Fichamento_Edelman_2023_Pareto_Frontiers.md](Fichamento_Edelman_2023_Pareto_Frontiers.md) | Edelman et al. (NeurIPS 2023) | Evidência convergente de que a esparsidade das conexões de entrada ajuda MLPs tabulares |
+| [Fichamento_Edelman_2023_Pareto_Frontiers.md](Fichamento_Edelman_2023_Pareto_Frontiers.md) | Edelman et al. (NeurIPS 2023) | Resultado relacionado: a esparsidade das conexões de entrada ajuda MLPs tabulares em parte dos casos, segundo os autores |
 
 As citações literais foram conferidas nos PDFs. Os números do projeto vêm de `docs/resultados/metodologia_e_resultados.md` (teste calculado em 15/11/2026).
 

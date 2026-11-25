@@ -114,11 +114,11 @@ Escolhas como largura, profundidade e taxa de aprendizado interagem de formas di
 
 É o trabalho mais próximo da nossa H4 do ponto de vista do mecanismo. Os autores mostram que MLPs com conexões de entrada esparsas aprendem melhor nos dados do benchmark de Grinsztajn et al., e os cinco conjuntos que usamos (electricity, house_16H, MagicTelescope, MiniBooNE e Bioresponse) estão todos na Tabela 1 do artigo.
 
-## 10.2 Evidência convergente, com cuidado
+## 10.2 Resultado compatível, com cuidado
 
-O nosso contraste exploratório indica que a robustez do bilhete a atributos de ruído vem da **esparsidade em si**, e não das conexões escolhidas pela poda: a máscara aleatória foi tão ou mais robusta que o bilhete na maioria das combinações (D(bilhete) − D(máscara aleatória) abaixo de zero em 16 de 44, acima em só 2). Edelman et al. chegam a uma conclusão compatível por outro caminho: a esparsidade das conexões de entrada, sorteada ao acaso, já ajuda.
+O nosso contraste exploratório não mostra vantagem consistente das conexões escolhidas pela poda (ruído fixo: IC de D(bilhete) − D(máscara aleatória) acima de zero em 2 de 44 combinações, incluindo zero em 26 e abaixo em 16; contagens descritivas). Isso não demonstra que a robustez venha da esparsidade. Edelman et al. chegam, por outro caminho, a uma conclusão compatível com um papel da esparsidade: a esparsidade das conexões de entrada, sorteada ao acaso, já ajuda.
 
-A convergência deve ser declarada com três ressalvas:
+A compatibilidade deve ser declarada com três ressalvas:
 
 - Eles esparsificam só a **inicialização** da primeira camada, e os pesos se movem depois; nós usamos máscaras fixas em todas as camadas.
 - Eles medem **eficiência de amostra**; nós medimos **perda de acurácia ao acrescentar ruído**.
@@ -136,4 +136,4 @@ No Bioresponse (419 atributos, cerca de 2.400 exemplos de treino), a H4 foi cont
 
 # 11. Parágrafo para o artigo
 
-Edelman et al. (2023) estudaram a paridade esparsa, um problema sintético que compartilha as três dificuldades apontadas por Grinsztajn et al. (2022) para dados tabulares, e mostraram que redes mais largas e com inicialização esparsa na primeira camada aprendem com menos exemplos: a largura atua como busca paralela, aumentando a chance de existirem neurônios cuja inicialização já está alinhada aos atributos relevantes. Em experimentos preliminares nas 16 tarefas de classificação numérica desse benchmark, que incluem os cinco conjuntos usados aqui, a inicialização esparsa às vezes melhorou o desempenho, sobretudo com poucos dados. Esse resultado é compatível com a nossa observação de que a robustez a atributos de ruído acompanha a esparsidade da conectividade, e não a estrutura escolhida pela poda. A comparação, porém, é indireta: os autores esparsificam apenas a inicialização da primeira camada e medem eficiência de amostra, enquanto nós usamos máscaras fixas em todas as camadas e medimos a perda de acurácia com atributos irrelevantes.
+Edelman et al. (2023) estudaram a paridade esparsa, um problema sintético que compartilha as três dificuldades apontadas por Grinsztajn et al. (2022) para dados tabulares, e mostraram que redes mais largas e com inicialização esparsa na primeira camada aprendem com menos exemplos: a largura atua como busca paralela, aumentando a chance de existirem neurônios cuja inicialização já está alinhada aos atributos relevantes. Em experimentos preliminares nas 16 tarefas de classificação numérica desse benchmark, que incluem os cinco conjuntos usados aqui, a inicialização esparsa às vezes melhorou o desempenho, sobretudo com poucos dados. Esse resultado é compatível com a nossa observação de que a robustez a atributos de ruído não mostrou dependência consistente da estrutura escolhida pela poda. A comparação, porém, é indireta: os autores esparsificam apenas a inicialização da primeira camada e medem eficiência de amostra, enquanto nós usamos máscaras fixas em todas as camadas e medimos a perda de acurácia com atributos irrelevantes.

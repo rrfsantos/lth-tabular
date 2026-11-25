@@ -138,8 +138,8 @@ Liu et al. mostram que o bilhete só aparece com taxa baixa. A nossa taxa foi es
 
 ## 10.4 Leitura dos resultados da H1 à luz do artigo
 
-- Em Pm moderado (rodadas 5 a 15), a reinicialização e a máscara aleatória empatam com o bilhete. É o padrão que Liu et al. descrevem: com folga de parâmetros, a inicialização herdada não importa.
-- Em Pm extremo (rodadas 21 e 25), a máscara aleatória colapsa, mas a densa estreita ou a reinicialização continuam empatadas, e a densa estreita chega a vencer. A estrutura encontrada pela poda vale contra uma máscara aleatória, mas não contra uma rede pequena e densa treinada do zero, que é exatamente a linha de base defendida na Seção 7.
+- Nos nossos resultados, em Pm moderado (rodadas 5 a 15), não se observou vantagem consistente do bilhete sobre a reinicialização e a máscara aleatória. É compatível com o padrão que Liu et al. descrevem (com folga de parâmetros, a inicialização herdada não importa), sem demonstrar que a inicialização não importe no nosso caso.
+- Em Pm extremo (rodadas 21 e 25), a acurácia da máscara aleatória cai, mas em geral ao menos um dos outros controles (densa estreita ou reinicialização) não difere do bilhete de forma conclusiva, e a densa estreita chega a vencer. A estrutura encontrada pela poda vale contra uma máscara aleatória, mas não contra uma rede pequena e densa treinada do zero, que é exatamente a linha de base defendida na Seção 7.
 
 ## 10.5 Diferenças de contexto a declarar
 

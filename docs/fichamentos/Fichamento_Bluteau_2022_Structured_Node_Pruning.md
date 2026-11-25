@@ -499,8 +499,8 @@ A versão anterior deste fichamento foi escrita quando o projeto ainda tinha cin
 | Tema | Como o artigo é usado |
 | --- | --- |
 | H1: bilhete contra três controles | Já existe aplicação da LTH a redes tabulares, então não afirmamos "primeira aplicação". A diferença está na poda de pesos não estruturada (como Frankle e Carbin), nos controles de reinicialização, máscara aleatória e densa estreita, nas 5 sementes com ICs e no benchmark padronizado. |
-| Densa estreita | A coluna "Original <2%" da Tabela 6 mostra que um modelo menor treinado do zero já comprime quase tanto quanto a poda. É o argumento empírico para o controle de densa estreita, que o artigo não tem. No nosso resultado, a densa estreita empata ou vence o bilhete nas podas fortes, o que confirma a suspeita. |
-| H4: robustez a atributos de ruído | Os autores propõem seleção de atributos via LTH como trabalho futuro (Seção 5), sem realizar. A H4 mede algo próximo: se o bilhete perde menos acurácia que a MLP densa quando se acrescentam atributos de ruído. Foi apoiada em 4 de 5 conjuntos nas podas fortes, mas o contraste com a máscara aleatória indica que o ganho vem da esparsidade, e não de a poda "escolher" os atributos certos. |
+| Densa estreita | A coluna "Original <2%" da Tabela 6 mostra que um modelo menor treinado do zero já comprime quase tanto quanto a poda. É o argumento empírico para o controle de densa estreita, que o artigo não tem. No nosso resultado, a densa estreita em parte dos casos não difere do bilhete de forma conclusiva ou o supera nas podas fortes, o que é compatível com a suspeita. |
+| H4: robustez a atributos de ruído | Os autores propõem seleção de atributos via LTH como trabalho futuro (Seção 5), sem realizar. A H4 mede algo próximo: se o bilhete perde menos acurácia que a MLP densa quando se acrescentam atributos de ruído. Foi apoiada em 4 de 5 conjuntos nas podas fortes, mas o nosso contraste com a máscara aleatória não mostra vantagem consistente das conexões escolhidas pela poda, sem demonstrar que o ganho venha da esparsidade. |
 | Árvores | O artigo relata a rede tabular acima de RF e GB, o que contraria Grinsztajn et al. (2022). No nosso projeto, o bilhete fica acima da melhor árvore só em MagicTelescope e MiniBooNE, com busca reduzida nas árvores. Tratamos a divergência como diferença de protocolo. |
 | Taxa de poda | Usamos 20% por rodada (Frankle e Carbin, G.4), e não os 50% do artigo. |
 | Sementes | O artigo usa uma semente. Usamos cinco e intervalos de confiança pareados, o que mostrou que várias diferenças pequenas não se sustentam. |
@@ -543,7 +543,7 @@ cinco sementes, nos conjuntos do benchmark de Grinsztajn et al. (2022).
 
 ### 12.3 Motivação da H4
 
-Bluteau et al. (2022) sugerem, como trabalho futuro, usar a hipótese do bilhete de loteria para seleção de atributos, já que a remoção dos neurônios associados a um atributo equivaleria a descartá-lo. Essa possibilidade não foi investigada pelos autores. A hipótese H4 examina uma questão próxima com poda de pesos: se o bilhete perde menos acurácia que a MLP densa quando se acrescentam atributos gaussianos independentes do alvo, e se essa robustez se deve às conexões escolhidas pela poda ou à esparsidade em si, o que se verifica comparando o bilhete com uma máscara aleatória de mesma esparsidade.
+Bluteau et al. (2022) sugerem, como trabalho futuro, usar a hipótese do bilhete de loteria para seleção de atributos, já que a remoção dos neurônios associados a um atributo equivaleria a descartá-lo. Essa possibilidade não foi investigada pelos autores. A hipótese H4 examina uma questão próxima com poda de pesos: se o bilhete perde menos acurácia que a MLP densa quando se acrescentam atributos gaussianos independentes do alvo, e se essa robustez se deve às conexões escolhidas pela poda ou à esparsidade em si, o que se examina, sem isolar a causa, comparando o bilhete com uma máscara aleatória de mesma esparsidade.
 
 ### 12.4 Limitações
 
