@@ -50,8 +50,10 @@ semente, 3 de 50 pontos da H4 mudam de categoria e nenhum inverte o sinal. A pod
 - **Repetição com energia (`energia_v4_2_<conjunto>`, 18 a 22/11):** os mesmos 3.105 treinos e 150 buscas de árvores,
   com o mesmo código, medidos com o CodeCarbon (OfflineEmissionsTracker, fator do Brasil). Nos níveis com ruído das
   sementes 1 a 4, as colunas de ruído são sorteadas com a semente de inicialização
-  ([decisão](docs/decisoes/2026-11-19_ruido_por_semente.md)); a semente 0 e o nível sem ruído são idênticos à matriz
-  (1.435 treinos comparados, 100% iguais). Total: 3,09 kWh e 0,304 kg CO2eq em ≈ 79 h. Só a GPU é medida (NVML);
+  ([decisão](docs/decisoes/2026-11-19_ruido_por_semente.md)); a semente 0 e o nível sem ruído repetem a
+  configuração da matriz: a acurácia de validação coincidiu nos 1.435 treinos de redes comparados
+  (`results/energia/reproducao_acc_val.csv`) e a de teste, nos 840 pontos comparáveis. Pesos, máscaras e outros estados
+  internos não foram comparados ([universos e exclusões](docs/resultados/energia_v4_2.md#comparação-com-a-matriz)). Total: 3,09 kWh e 0,304 kg CO2eq em ≈ 79 h. Só a GPU é medida (NVML);
   CPU e RAM são estimadas pelo CodeCarbon.
 - **Diagnóstico da taxa de aprendizado com Optuna (24/11):** busca TPE de 10⁻⁵ a 10⁻² com o treino e o critério da
   seleção, para conferir se a grade (3×10⁻⁴, 10⁻³, 3×10⁻³) deixou de fora uma taxa claramente melhor. Não altera
@@ -147,8 +149,9 @@ A agregação da repetição (H1, H4 e sensibilidade com o ruído fixo) está na
 os CSVs em `results/agregacao_energia_v4_2/`.
 
 Travas do executor: o código de `src/` precisa estar commitado; a GPU fica registrada em
-`results/matriz_hardware.json` e outra GPU é recusada; mudar configuração ou código bloqueia a retomada. As redes
-só se repetem bit a bit na mesma GPU (RTX 4060 Laptop, PyTorch 2.5.0, CUDA 12.4).
+`results/matriz_hardware.json` e outra GPU é recusada; mudar configuração ou código bloqueia a retomada. A matriz
+foi gerada na RTX 4060 Laptop (PyTorch 2.5.0, CUDA 12.4). Nesse equipamento, a acurácia de validação coincidiu nos 1.435
+treinos comparados; não se afirma igualdade de pesos, de máscaras nem entre equipamentos.
 
 | Item | Onde está |
 |---|---|

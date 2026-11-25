@@ -5,7 +5,22 @@ Rodada completa em 22/11 11:25 · commit 44dda39 · ruído sorteado com a sement
 ## Totais
 - 3.255 treinos (3.105 redes + 150 buscas de árvores) · **3,09 kWh · 0,304 kg CO2eq** · ~79 h de máquina (o resumo mostra 80,6 h porque a duração da seleção da taxa sai acumulada no CSV; ~250 s contra ~85 s reais).
 - As janelas descartadas de 19/11 (dois processos simultâneos e blocos com ruído fixo, movidos para `results/_descartados/`) não entram: o resumo lê só os resultados vigentes.
-- Reprodução: 1.435 treinos comparados com a matriz original, 100% idênticos (diferença máxima 0).
+- Comparação com a matriz: acurácia de validação igual nos 1.435 treinos de redes comparados, diferença máxima 0 (detalhes abaixo).
+
+## Comparação com a matriz
+Só valores já gravados, na mesma máquina (RTX 4060 Laptop, PyTorch 2.5.0, CUDA 12.4). As afirmações valem para as métricas da tabela; pesos, máscaras e outros estados internos não foram comparados.
+
+| Comparação | Universo | Métrica | Iguais | Fonte |
+|---|---|---|---|---|
+| Treinos de redes | 1.435: 35 combinações (conjunto × semente sem ruído = 25; semente 0 com ruído = 10) × 41 treinos | `acc_val_es` | 1.435 | `results/energia/reproducao_acc_val.csv` |
+| Pontos de teste | 840: as mesmas 35 combinações × 24 avaliações (770 de redes, 70 de árvores) | `acc_teste` | 840 | `results/{matriz,energia}_v4_2_*/teste/s*/avaliacao.json` |
+| Campos de acurácia, só sem ruído | 1.250: 600 `acc_val` + 600 `acc_teste` + 50 `acc_val_reajuste` (árvores) | os três | 1.249 | os mesmos `avaliacao.json` |
+
+- **Inclusão:** casos em que as duas rodadas têm a mesma configuração e as mesmas colunas de ruído (sem ruído, todas as sementes; com ruído, só a semente 0).
+- **Exclusão:** com ruído, sementes 1 a 4 (1.640 treinos e 960 pontos de teste): as colunas de ruído são outras e o `bilhete_escolhido` pode ser de outra rodada. Na primeira linha, também os 30 treinos da seleção da taxa e as buscas de árvores.
+- **Campo divergente:** `acc_val_reajuste` da Random Forest, MiniBooNE, semente 1, sem ruído (matriz 0,92161; repetição 0,92146; 1 exemplo de 6.570). É a acurácia de **validação** da árvore reajustada na fase de teste, não acurácia de teste; nesse ponto, `acc_teste` coincide. A causa não foi investigada.
+- **Compatibilidade:** as verificações não se contradizem. Os 600 `acc_teste` da terceira linha são parte dos 840 da segunda, e todos coincidem; a divergência está numa métrica que a segunda não inclui. O caso mostra que acurácia de teste igual não implica modelo igual.
+- Os 840 pontos não são 840 modelos distintos: em 9 das 35 combinações, o `bilhete_escolhido` repete uma rodada fixa.
 
 ## Por modelo
 | Modelo | n | Wh/treino | Wh total | s/treino |

@@ -115,7 +115,7 @@ Os de 11 a 14/11 foram registrados no repositório antes do cálculo do teste da
 
 ## Resultados
 
-Os 1.800 pontos de teste (5 conjuntos × 5 sementes × 3 níveis × 24 avaliações) passaram nas conferências de hash e de reprodução da validação. Todos os valores abaixo são acurácia de teste; os intervalos são IC 95% por bootstrap sobre as cinco sementes.
+Os 1.800 pontos de teste (5 conjuntos × 5 sementes × 3 níveis × 24 avaliações) passaram nas conferências de hash e de recálculo da validação a partir dos pesos gravados (redes) ou do reajuste (árvores). Todos os valores abaixo são acurácia de teste; os intervalos são IC 95% por bootstrap sobre as cinco sementes.
 
 ### H1: bilhete contra os três controles
 
@@ -195,7 +195,7 @@ Todos os números deste documento vêm do repositório privado rrfsantos/lth-tab
 | Decisões e desvios | `docs/decisoes/` (11/11, 12/11, 14/11, 19/11, 23/11 e 25/11) |
 | Repetição com energia | `results/energia_v4_2_*`, `results/energia/` e `docs/resultados/energia_v4_2.md` (commit 5965f98) |
 
-Para regenerar: rodar o notebook 06 e depois o 08, na raiz do repositório. As redes só se repetem bit a bit na mesma GPU (RTX 4060 Laptop, PyTorch 2.5.0, CUDA 12.4).
+Para regenerar: rodar o notebook 06 e depois o 08, na raiz do repositório. A matriz foi gerada na RTX 4060 Laptop (PyTorch 2.5.0, CUDA 12.4). Nesse equipamento, a acurácia de validação coincidiu nos 1.435 treinos comparados com a repetição; não se afirma igualdade de pesos, de máscaras nem entre equipamentos.
 
 ## Referências
 

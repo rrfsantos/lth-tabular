@@ -47,7 +47,7 @@ r5: IC cruza zero em todos.
 | MiniBooNE | +0,1 [+0,0; +0,2] | +0,05 | não interpretável (denominador ≈ 0) |
 
 ## Análise de sensibilidade — ruído fixo (matriz original) × ruído por semente
-- H1 e posicionamento: idênticos (resultados sem ruído reproduzidos 100%).
+- H1: as 75 linhas de contraste são iguais em `confirmatorios.csv` e `confirmatorios_ruido_fixo.csv`. Posicionamento: só há um arquivo agregado, portanto a igualdade não é afirmada aqui.
 - H4: **3 de 50 pontos mudam de categoria, nenhum inverte o sinal**:
   - MagicTelescope 100%, r5: 0 (semente) × − (fixo), D ≈ −0,2 / −0,6 pp.
   - house_16H 100%, r10 e r15: + (semente) × 0 (fixo), D +1,0 / +0,7 e +0,5 / +0,2 pp.
