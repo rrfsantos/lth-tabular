@@ -14,6 +14,7 @@ Uso, na raiz do repositório (venv ativado; pip install optuna antes):
   python scripts/diagnostico_optuna.py                           # os 5 conjuntos (retoma se cair)
   python scripts/diagnostico_optuna.py --conjuntos Bioresponse   # um conjunto
   python scripts/diagnostico_optuna.py --resumo                  # tabela e veredito (sem treinar)
+  python scripts/diagnostico_optuna.py --replicar Bioresponse 1.36e-4   # réplica em sementes novas (25/11)
 
 Saídas em results/optuna_taxa/:
   estudos.db             armazenamento do Optuna (SQLite; permite retomar)
@@ -22,6 +23,7 @@ Saídas em results/optuna_taxa/:
   tentativas.csv         todas as tentativas (grade + novas), gerado pelo --resumo
   resumo.csv             melhor taxa × taxa escolhida e veredito por conjunto
   log.txt                registro da execução
+  replicacao_<conjunto>.json   réplica da taxa divergente nas sementes de avaliação (só validação)
 """
 from __future__ import annotations
 
@@ -161,6 +163,42 @@ def estudar(conjunto, n_novas, dispositivo, teste_rapido=False):
         f"origem {melhor.user_attrs.get('origem')})")
 
 
+def replicar(conjunto, taxa_nova, sementes, dispositivo):
+    """Réplica de 25/11 (docs/decisoes/2026-11-25_replicacao_taxa_bioresponse.md): MLP densa com a taxa congelada e
+    com a taxa divergente nas sementes de avaliação, comparação pareada SÓ na validação (o teste não é lido)."""
+    import lth.data as data
+    from lth.aggregate import resumo_pareado
+    from lth.diagnostico_taxa import tentativas_da_grade, veredito
+
+    _, escolhida = tentativas_da_grade(RAIZ / "results" / f"matriz_v4_2_{conjunto}" / "selecao_taxa")
+    cfg = rm.config_de(conjunto, 0)
+    dados = data.carregar_dados(cfg)
+    linhas = []
+    for s in sementes:
+        acc = {}
+        for rotulo, taxa in (("congelada", escolhida), ("nova", taxa_nova)):
+            resumo, energia = treinar_medido(conjunto, taxa, s, dados, cfg, dispositivo, 900 + s)
+            acc[rotulo] = float(resumo["acc_val_es"])
+            log(f"{conjunto} réplica s{s} taxa {taxa:.2e} ({rotulo}): acc val {acc[rotulo]:.4f} · "
+                f"ES na it. {resumo['iteracao_early_stopping']} · {energia.get('Wh', 0):.2f} Wh")
+        matriz = RAIZ / "results" / f"matriz_v4_2_{conjunto}" / "imp" / f"s{s}" / "rodada_00.json"
+        acc_matriz = (json.loads(matriz.read_text(encoding="utf-8"))["resumo"]["acc_val_es"]
+                      if matriz.exists() else None)
+        linhas.append({"semente": s, "acc_congelada": acc["congelada"], "acc_nova": acc["nova"],
+                       "diferenca": acc["nova"] - acc["congelada"], "acc_congelada_na_matriz": acc_matriz})
+    r = resumo_pareado([l["diferenca"] for l in linhas])
+    v0, _ = veredito(r["media"], 0.0)          # ganho médio pareado contra o limiar de empate
+    v = "não se repete (ruído)" if v0 == "confirma" else "se repete (reforça a limitação)"
+    saida = {"conjunto": conjunto, "taxa_congelada": escolhida, "taxa_nova": taxa_nova, "sementes": list(sementes),
+             "linhas": linhas, "diferenca_pareada": r, "veredito": v,
+             "regra": "ganho médio <= 0,005 na validação: não se repete (ruído); > 0,005: reforça a limitação"}
+    (PASTA / f"replicacao_{conjunto}.json").write_text(json.dumps(saida, ensure_ascii=False, indent=1), encoding="utf-8")
+    reproduz = all(l["acc_congelada_na_matriz"] is None or abs(l["acc_congelada"] - l["acc_congelada_na_matriz"]) < 1e-12
+                   for l in linhas)
+    log(f"{conjunto} réplica: ganho médio {r['media']:+.4f} (IC 95% {r['ic_inf']:+.4f} a {r['ic_sup']:+.4f}), "
+        f"veredito {v}; taxa congelada reproduz a matriz: {'sim' if reproduz else 'NÃO'}")
+
+
 def resumo():
     import optuna
     import pandas as pd
@@ -206,6 +244,9 @@ def main():
     ap.add_argument("--teste-rapido", action="store_true", help="1 tentativa de 300 iterações em electricity")
     ap.add_argument("--sem-energia", action="store_true", help="não mede com o CodeCarbon")
     ap.add_argument("--cpu", action="store_true", help="permite rodar sem GPU")
+    ap.add_argument("--replicar", nargs=2, metavar=("CONJUNTO", "TAXA"),
+                    help="réplica da taxa divergente nas sementes de avaliação (só validação)")
+    ap.add_argument("--sementes", nargs="+", type=int, default=[0, 1, 2, 3, 4], help="sementes da réplica")
     args = ap.parse_args()
 
     if args.resumo:
@@ -224,6 +265,18 @@ def main():
         sys.exit("Há alterações não commitadas em src/ ou scripts/. Faça o commit antes de rodar:\n" + sujos)
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=RAIZ,
                             capture_output=True, text=True).stdout.strip()
+    if args.replicar:
+        conjunto, taxa = args.replicar[0], float(args.replicar[1])
+        log(f"=== réplica da taxa · commit {commit} · {dispositivo} · {conjunto} · {taxa:.2e} · sementes {args.sementes}")
+        if not args.sem_energia:
+            iniciar_rastreador()
+        try:
+            replicar(conjunto, taxa, args.sementes, dispositivo)
+        finally:
+            if _rastreador is not None:
+                _rastreador.stop()
+        log("=== réplica concluída")
+        return
     conjuntos = ["electricity"] if args.teste_rapido else args.conjuntos
     n = 1 if args.teste_rapido else (args.novas or N_NOVAS)
     log(f"=== diagnóstico Optuna · commit {commit} · {dispositivo} · conjuntos {conjuntos} · {n} tentativas novas")
