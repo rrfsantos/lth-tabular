@@ -15,7 +15,7 @@ Ordem: densa estreita / máscara aleatória / reinicialização.
 
 - H1 completa (três controles): MagicTelescope (r10–r21) e house_16H (r21). Nos demais, parcial.
 - r5: a reinicialização supera o bilhete em todos os 5 conjuntos (~0,2 pp).
-- Diferenças em geral < 1 pp. Os ganhos grandes contra a máscara aleatória em r21–r25 (+5 a +36 pp) vêm do colapso da máscara aleatória (prevê a classe majoritária), não de vantagem fina do bilhete.
+- Diferenças em geral < 1 pp. Os ganhos grandes contra a máscara aleatória em r21–r25 (+5 a +36 pp) acompanham a queda de acurácia da máscara aleatória e não devem ser lidos como vantagem geral da estrutura do bilhete. Pela regra dos 99%, ela colapsa em uma semente do electricity na r21 e, na r25, em sementes de quatro conjuntos (no Bioresponse, em nenhuma).
 
 ## H4 — D = Δruído(MLP densa) − Δruído(bilhete)
 | Conjunto | r10 50% / 100% | r15 | r21 | r25 |
@@ -31,11 +31,11 @@ r5: IC cruza zero em todos.
 - H4 apoiada em 4/5 conjuntos a partir de r15–r21, crescendo com a esparsidade e com o nível de ruído.
 - Bioresponse inverte (D < 0 a partir de r10): a poda amplifica o dano do ruído (419 atributos reais, n pequeno).
 
-## Exploratório — a robustez é do bilhete ou da esparsidade?
+## Exploratório — bilhete × máscara aleatória sob ruído
 - D da reinicialização (mesma máscara, outros pesos iniciais) tem magnitude parecida com o D do bilhete (electricity r15: +2,2 vs +2,1).
-- D bilhete − D máscara aleatória: IC inclui zero ou é negativo na maioria dos pontos até r15.
+- D bilhete − D máscara aleatória: IC acima de zero em 4 combinações, incluindo zero em 26, abaixo em 14; 6 não avaliáveis (colapso). MiniBooNE +50% r25 tem só duas sementes. As combinações não são independentes e não há correção para comparações múltiplas: as contagens são descritivas.
 - D da densa estreita ≈ 0 em quase todos os pontos.
-- Leitura: a robustez ao ruído vem da rede esparsa (máscara), não da inicialização específica do bilhete; uma rede densa pequena, com o mesmo número de parâmetros, não a ganha.
+- Leitura: não se observou evidência consistente de vantagem da estrutura selecionada; em parte das combinações a evidência é contrária. Isso não demonstra causalidade da conectividade esparsa nem equivalência entre os métodos ([nota de 25/11](../decisoes/2026-11-25_limites_interpretativos_robustez.md)). O D da máscara aleatória fica acima de zero em 22 combinações, inclui zero em 16 e fica abaixo em 6; no Bioresponse, em nenhuma fica acima.
 
 ## Descritivo — posicionamento frente às árvores (sem ruído)
 | Conjunto | bilhete escolhido − melhor árvore | MLP densa − melhor árvore | fração fechada |
@@ -52,5 +52,5 @@ r5: IC cruza zero em todos.
   - MagicTelescope 100%, r5: 0 (semente) × − (fixo), D ≈ −0,2 / −0,6 pp.
   - house_16H 100%, r10 e r15: + (semente) × 0 (fixo), D +1,0 / +0,7 e +0,5 / +0,2 pp.
 - As médias de D variam ≤ 1,5 pp entre os esquemas (maior: Bioresponse 100% r21, −4,0 × −2,4).
-- Exploratórios (D dos controles, D bilhete − D máscara, densa estreita ≈ 0): mesma leitura nos dois esquemas.
-- Conclusão: a H4 (4/5 conjuntos, Bioresponse invertido) e a leitura de que a robustez vem da máscara não dependem de como o ruído foi sorteado. Ruído por semente é a análise principal; ruído fixo vai como sensibilidade.
+- Exploratórios: contagens próximas nos dois esquemas (D bilhete − D máscara, acima / inclui zero / abaixo: 4/26/14 por semente e 2/26/16 fixo), com mudança em quais combinações são favoráveis.
+- Conclusão: a leitura da H4 (4/5 conjuntos, Bioresponse invertido) não muda com o sorteio do ruído. Ruído por semente é a análise principal; ruído fixo vai como sensibilidade.

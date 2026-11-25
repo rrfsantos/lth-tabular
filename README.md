@@ -29,9 +29,11 @@ A antiga H3 (densa estreita) virou o terceiro controle da H1.
 
 **Resultado em uma linha:** a H1 foi apoiada em 4 das 25 combinações de conjunto e rodada (MagicTelescope nas
 rodadas 10, 15 e 21; house_16H na 21); a H4 foi apoiada nas podas fortes de quatro conjuntos e foi contrária no
-Bioresponse; a robustez vem da conectividade esparsa, não da estrutura escolhida pela poda. As conclusões são as
-mesmas com o ruído fixo e com o ruído sorteado por semente (3 de 50 pontos da H4 mudam de categoria, nenhum inverte
-o sinal). A poda não reduz a energia do treino (≈ 1 Wh por treino em qualquer rodada).
+Bioresponse. Na comparação exploratória com a máscara aleatória (ruído por semente, 50 combinações não independentes,
+contagem descritiva), a evidência foi favorável à estrutura da poda em 4, contrária em 14, inconclusiva em 26 e não
+avaliável em 6; isso não demonstra equivalência nem que a robustez decorra da conectividade esparsa
+([nota](docs/decisoes/2026-11-25_limites_interpretativos_robustez.md)). Entre o ruído fixo e o ruído sorteado por
+semente, 3 de 50 pontos da H4 mudam de categoria e nenhum inverte o sinal. A poda não reduz a energia do treino (≈ 1 Wh por treino em qualquer rodada).
 
 ## Matriz definitiva (v4.2)
 
