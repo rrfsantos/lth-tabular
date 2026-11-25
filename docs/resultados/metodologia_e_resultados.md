@@ -105,6 +105,7 @@ Os de 11 a 14/11 foram registrados no repositório antes do cálculo do teste da
 | Data | Decisão | Motivo e momento |
 | --- | --- | --- |
 | 25/11/2026 | Limites interpretativos da regra de origem da robustez | Posterior ao teste; preserva a nota de 14/11 e não altera experimentos |
+| 25/11/2026 | Réplica da taxa no Bioresponse (sementes 0 a 4, só validação) | Posterior ao teste, com regra fixada antes da execução; taxa congelada mantida, H1 e H4 inalteradas |
 | 23/11/2026 | Diagnóstico da taxa de aprendizado com Optuna (TPE de 10⁻⁵ a 10⁻², mesmo critério da seleção) | Pergunta do orientador; depois do teste, sem alterar H1 nem H4 (análise de robustez da escolha) |
 | 19/11/2026 | Colunas de ruído sorteadas com a semente de inicialização, na repetição com energia | Sugestão do orientador; experimento novo com teste próprio, depois do teste da matriz; ruído fixo fica como sensibilidade |
 | 14/11/2026 | Contraste exploratório D(bilhete) − D(máscara aleatória) e regra de atribuição da robustez | Observação na validação, com a matriz em andamento; o critério confirmatório da H4 não mudou |
@@ -177,7 +178,7 @@ Em dados tabulares, a poda iterativa produz sub-redes muito esparsas que treinam
 Limitações:
 
 - Cinco sementes e uma única partição por conjunto: os ICs refletem a variabilidade do treino, não a da amostra.
-- Uma única arquitetura (512–256–128) e uma única taxa de aprendizado (3×10⁻⁴), escolhida na MLP densa sem ruído; o diagnóstico com Optuna (23/11) confere se a grade deixou de fora uma taxa melhor.
+- Uma única arquitetura (512–256–128) e uma única taxa de aprendizado (3×10⁻⁴), escolhida na MLP densa sem ruído; o diagnóstico com Optuna (23/11) confere se a grade deixou de fora uma taxa melhor. No Bioresponse, a [réplica](replica_taxa_bioresponse.md) de 25/11 atendeu ao critério operacional (ganho médio de +0,0065 > 0,005), mas o IC 95% inclui zero.
 - Árvores com busca de 20 configurações, bem menor que a do benchmark.
 - Duas regras de leitura (densa degenerada e origem da robustez) foram fixadas em 14/11, com a matriz em andamento, embora antes do teste. A nota de 25/11 sobre os limites da regra de robustez é posterior ao teste.
 

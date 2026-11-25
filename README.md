@@ -58,9 +58,11 @@ semente, 3 de 50 pontos da H4 mudam de categoria e nenhum inverte o sinal. A pod
 - **Diagnóstico da taxa de aprendizado com Optuna (24/11):** busca TPE de 10⁻⁵ a 10⁻² com o treino e o critério da
   seleção, para conferir se a grade (3×10⁻⁴, 10⁻³, 3×10⁻³) deixou de fora uma taxa claramente melhor. Não altera
   H1 nem H4 ([decisão](docs/decisoes/2026-11-23_diagnostico_optuna.md)); resultado em `results/optuna_taxa/resumo.csv`.
-  **Resultado:** a escolha de 3×10⁻⁴ se confirma em 4 dos 5 conjuntos (ganho da melhor taxa encontrada ≤ 0,004 na
-  validação). No Bioresponse, 1,4×10⁻⁴ ficou 0,011 acima, mais que o limiar de 0,005: vai como limitação, sem
-  refazer a análise confirmatória. As 60 tentativas novas (120 treinos) gastaram 116 Wh.
+  **Resultado:** pelo critério operacional (ganho ≤ 0,005 na validação), 3×10⁻⁴ se confirma em 4 dos 5 conjuntos. No
+  Bioresponse, 1,4×10⁻⁴ ficou 0,011 acima nas duas sementes da busca. Na réplica posterior com as sementes 0 a 4, o ganho
+  médio foi de +0,0065, acima do limiar, mas o IC 95% [−0,0129; +0,0207] inclui zero: não há evidência conclusiva de
+  superioridade ([réplica](docs/resultados/replica_taxa_bioresponse.md)). A taxa segue congelada e o resultado vai como
+  limitação. As 60 tentativas (120 treinos) gastaram 116 Wh; a réplica (10 treinos), 10 Wh.
 
 ## Estrutura
 
