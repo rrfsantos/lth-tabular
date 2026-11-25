@@ -43,3 +43,7 @@ Só valores já gravados, na mesma máquina (RTX 4060 Laptop, PyTorch 2.5.0, CUD
 
 ## Composição da potência (limitação)
 Potência média ~39,7 W por treino: GPU 15,9 W medida por NVML (~40%); CPU ~3,2 W e RAM ~20 W estimadas pelo CodeCarbon (~60%). Os números absolutos dependem dessas estimativas; as comparações entre métodos são robustas porque todos sofrem o mesmo viés.
+
+## Limitações dos registros
+- **Reajuste de árvore:** na fase de teste da repetição, 1 dos 150 reajustes não conferiu na validação (`validacao_confere = false`; Random Forest, MiniBooNE, semente 1: 0,92161 × 0,92146). Na matriz original, os 150 conferem.
+- **Réplica da taxa (25/11, `results/optuna_taxa/`):** `energia.jsonl` soma 10,156 Wh e `codecarbon.csv` registra 10,157 Wh para a execução; use esses. Em `emissions_base_0cf1719a-….csv`, 5 das 10 linhas têm energia zero (soma de 5,09 Wh): é só registro bruto e não entra em totais. A causa não foi confirmada. Em `energia.jsonl`, as duas taxas de cada semente têm o mesmo nome de tarefa (distinga pelo campo `taxa`) e `duracao` não é confiável.

@@ -14,7 +14,7 @@ Fonte: notebook 06 (célula 1 e células de agregação ao final) sobre `energia
 Ordem: densa estreita / máscara aleatória / reinicialização.
 
 - H1 completa (três controles): MagicTelescope (r10–r21) e house_16H (r21). Nos demais, parcial.
-- r5: a reinicialização supera o bilhete em todos os 5 conjuntos (~0,2 pp).
+- r5: a reinicialização supera o bilhete em todos os 5 conjuntos (0,17 a 0,35 pp em quatro conjuntos e 1,55 pp no Bioresponse).
 - Diferenças em geral < 1 pp. Os ganhos grandes contra a máscara aleatória em r21–r25 (+5 a +36 pp) acompanham a queda de acurácia da máscara aleatória e não devem ser lidos como vantagem geral da estrutura do bilhete. Pela regra dos 99%, ela colapsa em uma semente do electricity na r21 e, na r25, em sementes de quatro conjuntos (no Bioresponse, em nenhuma).
 
 ## H4 — D = Δruído(MLP densa) − Δruído(bilhete)
@@ -34,7 +34,7 @@ r5: IC cruza zero em todos.
 ## Exploratório — bilhete × máscara aleatória sob ruído
 - D da reinicialização (mesma máscara, outros pesos iniciais) tem magnitude parecida com o D do bilhete (electricity r15: +2,2 vs +2,1).
 - D bilhete − D máscara aleatória: IC acima de zero em 4 combinações, incluindo zero em 26, abaixo em 14; 6 não avaliáveis (colapso). MiniBooNE +50% r25 tem só duas sementes. As combinações não são independentes e não há correção para comparações múltiplas: as contagens são descritivas.
-- D da densa estreita ≈ 0 em quase todos os pontos.
+- D da densa estreita: IC inclui zero em 36 de 50 pontos, fica abaixo em 9 e acima em 5.
 - Leitura: não se observou evidência consistente de vantagem da estrutura selecionada; em parte das combinações a evidência é contrária. Isso não demonstra causalidade da conectividade esparsa nem equivalência entre os métodos ([nota de 25/11](../decisoes/2026-11-25_limites_interpretativos_robustez.md)). O D da máscara aleatória fica acima de zero em 22 combinações, inclui zero em 16 e fica abaixo em 6; no Bioresponse, em nenhuma fica acima.
 
 ## Descritivo — posicionamento frente às árvores (sem ruído)
