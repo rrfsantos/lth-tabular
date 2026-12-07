@@ -7,11 +7,11 @@ Fonte: notebook 06 (célula 1 e células de agregação ao final) sobre `energia
 |---|---|---|---|---|---|
 | electricity | 0 / − / − | + / 0 / + | + / 0 / 0 | 0 / + / + | − / + / + |
 | MagicTelescope | + / 0 / − | **+ / + / +** | **+ / + / +** | **+ / + / +** | − / + / 0 |
-| Bioresponse | 0 / 0 / − | + / − / 0 | + / 0 / 0 | + / + / 0 | + / + / 0 |
+| Bioresponse | 0 / 0 / − | + / − / 0 | + / 0 / 0 | +ⁿ / + / 0 | +ⁿ / + / 0 |
 | house_16H | + / − / − | 0 / − / − | + / 0 / + | **+ / + / +** | 0 / + / + |
 | MiniBooNE | 0 / 0 / − | + / − / − | + / 0 / 0 | 0 / + / 0 | 0 / + / + |
 
-Ordem: densa estreita / máscara aleatória / reinicialização.
+Ordem: densa estreita / máscara aleatória / reinicialização. ⁿ: contraste não informativo (densa estreita degenerada, larguras 8–4–2 e 3–2–1; nota de 14/11), fora da leitura da H1.
 
 - H1 completa (três controles): MagicTelescope (r10–r21) e house_16H (r21). Nos demais, parcial.
 - r5: a reinicialização supera o bilhete em todos os 5 conjuntos (0,17 a 0,35 pp em quatro conjuntos e 1,55 pp no Bioresponse).
