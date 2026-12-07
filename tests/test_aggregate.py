@@ -95,3 +95,9 @@ def test_densa_degenerada_fica_fora_da_leitura(tmp_path):
     e = contrastes_exploratorios(a).set_index("contraste")
     assert e.loc["D densa_estreita", "nao_informativo"]
     assert set(leitura_h4(conf)["situacao"]) <= {"apoiada", "contrária", "inconclusiva"}
+
+
+def test_aviso_sem_larguras():
+    # Parecer de 07/12: contrastes sem anexar_larguras não podem passar em silêncio.
+    with pytest.warns(UserWarning, match="anexar_larguras"):
+        contrastes_confirmatorios(avaliacoes_sinteticas())

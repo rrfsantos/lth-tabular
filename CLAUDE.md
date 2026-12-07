@@ -134,7 +134,7 @@ Regras de leitura:
   D(bilhete) − D(máscara aleatória) ficar acima de zero; se o IC **inclui** zero, a nota manda atribuir à conectividade
   esparsa em geral; ela não trata do IC abaixo de zero. Leia com a nota de 25/11 (limites interpretativos, posterior ao
   teste): é uma regra de redação, não uma demonstração causal (ver "Interpretação dos resultados").
-- **Censura:** early stopping depois de 40.000 iterações censura só velocidade e custo, não a acurácia.
+- **Censura:** melhor checkpoint de validação depois de 40.000 iterações censura só velocidade e custo, não a acurácia.
 
 ### Separação entre seleção e teste
 

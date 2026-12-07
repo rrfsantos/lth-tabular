@@ -131,3 +131,9 @@ Aplicadas na branch local `revisao-interpretativa-2511`; confira em `git log` o 
 Continuam em aberto: publicação (push no GitHub e no Overleaf); reescrita das seções de ruído e de execução do manuscrito
 para o ruído por semente e a energia; demais seções vazias do manuscrito; figuras divergentes; Edelman et al. na
 bibliografia; rótulo "conectividade esparsa" no código da célula 14 do notebook 06 (exige reexecução).
+
+## 5. Parecer metodológico de 07/12/2026
+
+Aplicado em 07/12 ([registro](docs/decisoes/2026-12-07_parecer_metodologico.md)): marcas de densa degenerada nas tabelas, ruído não aninhado entre níveis, frases de sinal, "melhor checkpoint de validação" e frase da energia.
+
+Continuam em aberto para o relatório (15/12): usar a síntese sugerida no parecer; mostrar acurácias absolutas ao lado de D na H4; seções do manuscrito ainda vazias; Edelman et al. na bibliografia.

@@ -6,7 +6,8 @@
 > (`semente_ruido = 0`). Desde 19/11, a análise principal da H4 usa a repetição com energia, em que as colunas de
 > ruído são sorteadas com a semente de inicialização; os números dessa análise, a sensibilidade com o ruído fixo e a
 > energia estão em [`contrastes_v4_2.md`](contrastes_v4_2.md) e [`energia_v4_2.md`](energia_v4_2.md). As leituras
-> da H1 e da H4 se mantêm: na H4, 3 de 50 pontos mudam de categoria entre os dois esquemas e nenhum inverte o sinal. A
+> da H1 e da H4 se mantêm: na H4, 3 de 50 pontos mudam de categoria do IC entre os dois esquemas; em outros 4, todos na rodada 5, a média de D troca de sinal com o IC
+> incluindo zero nos dois esquemas. A
 > interpretação da origem da robustez segue a
 > [nota de 25/11](../decisoes/2026-11-25_limites_interpretativos_robustez.md), posterior ao teste.
 
@@ -29,7 +30,7 @@ O estudo repete, em dados tabulares, o experimento central de Frankle e Carbin (
 
 Duas hipóteses são confirmatórias, avaliadas em cada conjunto por contrastes pareados entre sementes, definidos antes da matriz.
 
-- **H1 (bilhete premiado).** A sub-rede encontrada pela poda iterativa (o bilhete), treinada a partir de θ₀, supera três controles com o mesmo número de pesos ativos: a mesma máscara com pesos reinicializados, uma máscara aleatória com θ₀ e uma MLP densa estreita.
+- **H1 (bilhete premiado).** A sub-rede encontrada pela poda iterativa (o bilhete), treinada a partir de θ₀, supera três controles com o mesmo número de pesos ativos: a mesma máscara com pesos reinicializados, uma máscara aleatória com θ₀ e uma MLP densa estreita. É uma operacionalização própria deste projeto: Frankle e Carbin (2019) definem o bilhete pela capacidade de igualar a rede densa original em número semelhante de iterações, não pela superioridade simultânea sobre controles. O apoio ou a falta de apoio à H1 se refere a esse critério mais exigente.
 - **H4 (robustez a atributos irrelevantes).** Com atributos gaussianos de ruído acrescentados aos dados, o bilhete perde menos acurácia que a MLP densa sem poda.
 
 A numeração segue a proposta original, que tinha cinco hipóteses. A reorganização de 11/11/2026, feita antes da matriz, incorporou a antiga H3 (densa estreita) à H1 e transformou a antiga H2 (distância até as árvores) em análise descritiva; a H5 (métodos de poda baratos) ficou fora do escopo.
@@ -50,13 +51,13 @@ A divisão segue o benchmark: 70% das linhas para treino, truncado em 10.000; os
 
 ### Atributos de ruído (H4)
 
-Cada conjunto é repetido com +50% e +100% de atributos de ruído: colunas gaussianas padrão, independentes do alvo, em número igual a metade ou ao total dos atributos originais (de 7 para 11 e 14 no electricity; de 419 para 629 e 838 no Bioresponse). As colunas são geradas com semente fixa (`semente_ruido = 0`), antes da divisão e da normalização, e são as mesmas para as cinco sementes. Na repetição com energia (desde 19/11), as colunas passam a ser sorteadas com a semente de inicialização, para que o intervalo de confiança inclua a variação do ruído. Todo o experimento (poda, controles, densa estreita e árvores) é repetido em cada nível.
+Cada conjunto é repetido com +50% e +100% de atributos de ruído: colunas gaussianas padrão, independentes do alvo, em número igual a metade ou ao total dos atributos originais (de 7 para 11 e 14 no electricity; de 419 para 629 e 838 no Bioresponse). As colunas são geradas com semente fixa (`semente_ruido = 0`), antes da divisão e da normalização, e são as mesmas para as cinco sementes. Na repetição com energia (desde 19/11), as colunas passam a ser sorteadas com a semente de inicialização, para que o intervalo de confiança inclua a variação do ruído; essa mudança foi decidida em 19/11, depois do teste da matriz (15/11). Em ambos os esquemas, as colunas de +50% não são um subconjunto das de +100%: `standard_normal((n_linhas, n_ruido))` preenche a matriz linha a linha, e a mesma semente gera realizações diferentes para larguras diferentes. O pareamento entre métodos vale dentro de cada nível; na progressão de +50% para +100%, variam a quantidade e a realização do ruído. Na repetição com energia, a semente do treino e a do ruído variam juntas, e suas contribuições à dispersão não se separam. Todo o experimento (poda, controles, densa estreita e árvores) é repetido em cada nível.
 
 ### Modelo e treinamento
 
-MLP com camadas ocultas de 512, 256 e 128 neurônios, ReLU, saída de duas classes, pesos Glorot gaussiana e vieses nulos. Adam, entropia cruzada, lotes de 512 e 50.000 iterações sem parada antecipada, com a validação avaliada a cada 100 iterações. O ponto de menor perda de validação fornece as métricas e os pesos usados no teste; a poda usa os pesos finais, como no artigo original. Na fase piloto, dobrar o treino nas podas mais fortes mudou a acurácia de validação em no máximo 0,0046, abaixo do limiar de 0,005 fixado antes.
+MLP com camadas ocultas de 512, 256 e 128 neurônios, ReLU, saída de duas classes, pesos Glorot gaussiana e vieses nulos. Adam, entropia cruzada, lotes de 512 e 50.000 iterações sem parada antecipada (paciência desativada), com a validação avaliada a cada 100 iterações. O ponto de menor perda de validação (o melhor checkpoint de validação; em registros antigos, "early stopping") fornece as métricas e os pesos usados no teste; a poda usa os pesos finais, como no artigo original. Na fase piloto, dobrar o treino nas podas mais fortes mudou a acurácia de validação em no máximo 0,0046, abaixo do limiar de 0,005 fixado antes.
 
-A taxa de aprendizado é escolhida por conjunto, só na validação, entre 3×10⁻⁴, 10⁻³ e 3×10⁻³, com a MLP densa sem ruído e duas sementes reservadas (100 e 101). Taxas a até 0,005 da melhor contam como empate, e vence a menor. A escolhida foi 3×10⁻⁴ nos cinco conjuntos. Cada configuração usa cinco sementes de inicialização (0 a 4); a variabilidade relatada é a do treino sob uma partição fixa, não a incerteza total de amostragem.
+A taxa de aprendizado é escolhida por conjunto, só na validação, entre 3×10⁻⁴, 10⁻³ e 3×10⁻³, com a MLP densa sem ruído e duas sementes reservadas (100 e 101). Taxas a até 0,005 da melhor contam como empate, e vence a menor. A escolhida foi 3×10⁻⁴ nos cinco conjuntos, a menor taxa da grade, em parte por efeito dessa regra de desempate; o diagnóstico com Optuna (23/11) examinou taxas abaixo e acima da grade. Cada configuração usa cinco sementes de inicialização (0 a 4); a variabilidade relatada é a do treino sob uma partição fixa, não a incerteza total de amostragem.
 
 ### Poda iterativa com reinicialização
 
@@ -80,7 +81,7 @@ XGBoost e Random Forest com busca aleatória de 20 configurações cada, escolhi
 
 ### Separação entre seleção e teste
 
-Os pesos do ponto de early stopping de cada rede são gravados com hash SHA-256. Concluídos os treinos, o plano de avaliação é congelado em arquivo e só então o teste é calculado: cada rede é reconstruída, o hash conferido e a acurácia de validação recalculada precisa coincidir com a do treino; as árvores são reajustadas com os hiperparâmetros gravados e conferidas na validação. São 72 pontos de teste por conjunto e semente.
+Os pesos do melhor checkpoint de validação de cada rede são gravados com hash SHA-256. Concluídos os treinos, o plano de avaliação é congelado em arquivo e só então o teste é calculado: cada rede é reconstruída, o hash conferido e a acurácia de validação recalculada precisa coincidir com a do treino; as árvores são reajustadas com os hiperparâmetros gravados e conferidas na validação. São 72 pontos de teste por conjunto e semente.
 
 ### Contrastes e análise estatística
 
@@ -93,10 +94,10 @@ Todos os contrastes são diferenças de acurácia de teste pareadas por semente,
 Regras de leitura, fixadas antes do cálculo do teste:
 
 1. **Colapso:** um método que, sem ruído, prevê uma única classe em 99% ou mais da validação está colapsado naquela rodada, e seu D não é calculado.
-2. **Densa estreita degenerada:** com a última camada oculta de 2 unidades ou menos, o contraste bilhete − densa estreita é não informativo e fica fora da leitura da H1 (que também é apresentada com ele, como sensibilidade). Sem ruído, atinge só o Bioresponse nas rodadas 21 e 25 (larguras 8–4–2 e 3–2–1).
+2. **Densa estreita degenerada:** com a última camada oculta de 2 unidades ou menos, o contraste bilhete − densa estreita é não informativo e fica fora da leitura da H1 (que também é apresentada com ele, como sensibilidade). Sem ruído, atinge só o Bioresponse nas rodadas 21 e 25 (larguras 8–4–2 e 3–2–1). Com ruído, nos D exploratórios, atinge também o Bioresponse (r21 e r25) e o MiniBooNE na rodada 25 (larguras 10–5–2 e 8–4–2). Até 07/12, as tabelas geradas pelas primeiras células do notebook 06 não traziam essas marcas; os números não mudaram.
 3. **Origem da robustez (nota de 14/11):** o IC de D(bilhete) − D(máscara aleatória) acima de zero permite atribuí-la à estrutura do bilhete; o IC que inclui zero leva, por regra de redação, à conectividade esparsa em geral. A nota de 25/11, posterior ao teste, esclarece que isso não demonstra causalidade nem equivalência e separa evidência favorável, contrária e inconclusiva.
 
-Rodadas com early stopping depois de 40.000 iterações (80% do teto) têm velocidade e custo relatados como censurados; os contrastes de acurácia não são afetados.
+Rodadas cujo melhor checkpoint de validação cai depois de 40.000 iterações (80% do teto) têm velocidade e custo relatados como censurados; os contrastes de acurácia não são afetados.
 
 ### Desvios do protocolo
 
@@ -104,6 +105,7 @@ Os de 11 a 14/11 foram registrados no repositório antes do cálculo do teste da
 
 | Data | Decisão | Motivo e momento |
 | --- | --- | --- |
+| 07/12/2026 | Correções do parecer metodológico: marcas de densa degenerada nas tabelas, ruído não aninhado entre níveis, terminologia e frases de sinal | Posterior ao teste; nenhum número de contraste muda ([registro](../decisoes/2026-12-07_parecer_metodologico.md)) |
 | 25/11/2026 | Limites interpretativos da regra de origem da robustez | Posterior ao teste; preserva a nota de 14/11 e não altera experimentos |
 | 25/11/2026 | Réplica da taxa no Bioresponse (sementes 0 a 4, só validação) | Posterior ao teste, com regra fixada antes da execução; taxa congelada mantida, H1 e H4 inalteradas |
 | 23/11/2026 | Diagnóstico da taxa de aprendizado com Optuna (TPE de 10⁻⁵ a 10⁻², mesmo critério da seleção) | Pergunta do orientador; depois do teste, sem alterar H1 nem H4 (análise de robustez da escolha) |
@@ -179,7 +181,9 @@ Limitações:
 
 - Cinco sementes e uma única partição por conjunto: os ICs refletem a variabilidade do treino, não a da amostra.
 - Uma única arquitetura (512–256–128) e uma única taxa de aprendizado (3×10⁻⁴), escolhida na MLP densa sem ruído; o diagnóstico com Optuna (23/11) confere se a grade deixou de fora uma taxa melhor. No Bioresponse, a [réplica](replica_taxa_bioresponse.md) de 25/11 atendeu ao critério operacional (ganho médio de +0,0065 > 0,005), mas o IC 95% inclui zero.
-- Árvores com busca de 20 configurações, bem menor que a do benchmark.
+- Árvores com busca de 20 configurações, bem menor que a do benchmark; orçamentos e espaços de busca diferem dos das redes, por isso a comparação usa diferenças absolutas.
+- 25 combinações na H1 e 50 na H4, sem correção por multiplicidade; o critério é o IC 95% de cada contraste, não significância global a 5%.
+- Resultado específico a atributos gaussianos acrescentados ao treino e à avaliação, a uma divisão aleatória (no electricity, que tem ordem temporal, isso mede interpolação e não previsão futura) e à acurácia como métrica.
 - Duas regras de leitura (densa degenerada e origem da robustez) foram fixadas em 14/11, com a matriz em andamento, embora antes do teste. A nota de 25/11 sobre os limites da regra de robustez é posterior ao teste.
 
 ## Reprodutibilidade
@@ -196,7 +200,7 @@ Todos os números deste documento vêm do repositório privado rrfsantos/lth-tab
 | Decisões e desvios | `docs/decisoes/` (11/11, 12/11, 14/11, 19/11, 23/11 e 25/11) |
 | Repetição com energia | `results/energia_v4_2_*`, `results/energia/` e `docs/resultados/energia_v4_2.md` (commit 5965f98) |
 
-Para regenerar: rodar o notebook 06 e depois o 08, na raiz do repositório. A matriz foi gerada na RTX 4060 Laptop (PyTorch 2.5.0, CUDA 12.4). Nesse equipamento, a acurácia de validação coincidiu nos 1.435 treinos comparados com a repetição; não se afirma igualdade de pesos, de máscaras nem entre equipamentos.
+Para regenerar: rodar o notebook 06 e depois o 08, na raiz do repositório. A matriz foi gerada na RTX 4060 Laptop (PyTorch 2.5.0, CUDA 12.4). Nesse equipamento, a acurácia de validação coincidiu nos 1.435 treinos comparados com a repetição; não se afirma igualdade de pesos, de máscaras nem entre equipamentos. Também coincidiu a acurácia de teste nos 840 pontos comparáveis; um reajuste de Random Forest divergiu na validação.
 
 ## Referências
 

@@ -37,12 +37,13 @@ Só valores já gravados, na mesma máquina (RTX 4060 Laptop, PyTorch 2.5.0, CUD
 ## Leitura (custo)
 - O custo por treino do IMP é constante de 100% a 0,4% dos pesos (0,975–1,010 Wh): a máscara zera pesos, mas a multiplicação continua densa. Podar não economiza energia no treino.
 - Achar o bilhete custa um ciclo inteiro: ~15,9 Wh até a rodada 15 e ~25,8 Wh nas 26 rodadas, contra 0,98 Wh de uma rede densa (16× e 26×).
+- A busca completa do bilhete (rodada 0 mais as rodadas 1 a 25) soma ≈ 25,8 Wh, contra ≈ 0,98 Wh de uma MLP densa isolada. A máscara só zera conexões e as multiplicações continuam densas, então a esparsidade não reduz o custo do treino; ganhos de inferência esparsa exigiriam medição própria.
 - A densa estreita gasta 22% menos (0,77 Wh), caindo de 0,85 (r5) para 0,74 Wh (r25); o ganho é limitado porque a GPU fica subutilizada (overhead fixo).
 - XGBoost, com a busca de 20 tentativas, gasta 0,27 Wh: ~3,7× menos que um único treino de MLP.
 - O ruído só aumenta a energia no Bioresponse (0,96 → 1,04 → 1,16 Wh; 419 → 838 atributos); nos demais fica estável.
 
 ## Composição da potência (limitação)
-Potência média ~39,7 W por treino: GPU 15,9 W medida por NVML (~40%); CPU ~3,2 W e RAM ~20 W estimadas pelo CodeCarbon (~60%). Os números absolutos dependem dessas estimativas; as comparações entre métodos são robustas porque todos sofrem o mesmo viés.
+Potência média ~39,7 W por treino: GPU 15,9 W medida por NVML (~40%); CPU ~3,2 W e RAM ~20 W estimadas pelo CodeCarbon (~60%). Os números absolutos dependem dessas estimativas. Como a RAM entra como potência constante e a CPU é estimada, cerca de 60% da energia de cada treino é, na prática, proporcional à duração; as diferenças entre métodos refletem sobretudo a duração do treino e a potência medida da GPU. Não se supõe que o erro dessas estimativas se cancele entre os métodos.
 
 ## Limitações dos registros
 - **Reajuste de árvore:** na fase de teste da repetição, 1 dos 150 reajustes não conferiu na validação (`validacao_confere = false`; Random Forest, MiniBooNE, semente 1: 0,92161 × 0,92146). Na matriz original, os 150 conferem.

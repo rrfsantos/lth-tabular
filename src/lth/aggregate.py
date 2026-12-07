@@ -19,6 +19,7 @@
 #   - contraste exploratório D(bilhete) - D(máscara aleatória), com a regra de exclusão por colapso.
 
 import json
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -63,6 +64,13 @@ def anexar_larguras(avaliacoes, raiz="."):
         degen.append(bool(w) and w[-1] <= LARGURA_MINIMA_DENSA)
     a["larguras"], a["densa_degenerada"] = larg, degen
     return a
+
+
+def _avisar_sem_larguras(avaliacoes):
+    # Parecer de 07/12: sem anexar_larguras, nenhuma densa estreita sai marcada como degenerada.
+    if "densa_degenerada" not in avaliacoes and (avaliacoes.get("metodo") == "densa_estreita").any():
+        warnings.warn("avaliações sem a coluna densa_degenerada: chame anexar_larguras antes, senão nenhuma "
+                      "densa estreita é marcada como não informativa (nota de 14/11)", stacklevel=3)
 
 
 def _degenerada(df, rodada):
@@ -126,6 +134,7 @@ def _diferencas_por_semente(conjunto_df):
 
 def contrastes_confirmatorios(avaliacoes):
     # Uma linha por (conjunto, hipótese, contraste, nível, rodada) com média, IC 95% e Wilcoxon descritivo.
+    _avisar_sem_larguras(avaliacoes)
     saida = []
     for conjunto, df in avaliacoes.groupby("conjunto"):
         difs = _diferencas_por_semente(df)
@@ -188,6 +197,7 @@ def posicionamento_arvores(avaliacoes):
 
 def contrastes_exploratorios(avaliacoes):
     # D dos controles e da densa estreita (exploratório), com a regra de exclusão de colapso sem ruído.
+    _avisar_sem_larguras(avaliacoes)
     saida = []
     for conjunto, df in avaliacoes.groupby("conjunto"):
         sem = df[df["nivel"] == 0.0]

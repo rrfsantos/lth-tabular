@@ -34,7 +34,7 @@ r5: IC cruza zero em todos.
 ## Exploratório — bilhete × máscara aleatória sob ruído
 - D da reinicialização (mesma máscara, outros pesos iniciais) tem magnitude parecida com o D do bilhete (electricity r15: +2,2 vs +2,1).
 - D bilhete − D máscara aleatória: IC acima de zero em 4 combinações, incluindo zero em 26, abaixo em 14; 6 não avaliáveis (colapso). MiniBooNE +50% r25 tem só duas sementes. As combinações não são independentes e não há correção para comparações múltiplas: as contagens são descritivas.
-- D da densa estreita: IC inclui zero em 36 de 50 pontos, fica abaixo em 9 e acima em 5.
+- D da densa estreita: IC inclui zero em 36 de 50 pontos, fica abaixo em 9 e acima em 5. Seis desses pontos são não informativos (densa degenerada: Bioresponse r21 e r25 nos dois níveis; MiniBooNE r25 nos dois níveis); entre os 44 informativos, 34 incluem zero, 6 ficam abaixo e 4 acima.
 - Leitura: não se observou evidência consistente de vantagem da estrutura selecionada; em parte das combinações a evidência é contrária. Isso não demonstra causalidade da conectividade esparsa nem equivalência entre os métodos ([nota de 25/11](../decisoes/2026-11-25_limites_interpretativos_robustez.md)). O D da máscara aleatória fica acima de zero em 22 combinações, inclui zero em 16 e fica abaixo em 6; no Bioresponse, em nenhuma fica acima.
 
 ## Descritivo — posicionamento frente às árvores (sem ruído)
@@ -47,8 +47,8 @@ r5: IC cruza zero em todos.
 | MiniBooNE | +0,1 [+0,0; +0,2] | +0,05 | não interpretável (denominador ≈ 0) |
 
 ## Análise de sensibilidade — ruído fixo (matriz original) × ruído por semente
-- H1: as 75 linhas de contraste são iguais em `confirmatorios.csv` e `confirmatorios_ruido_fixo.csv`. Posicionamento: só há um arquivo agregado, portanto a igualdade não é afirmada aqui.
-- H4: **3 de 50 pontos mudam de categoria, nenhum inverte o sinal**:
+- H1: Bioresponse r21 e r25 têm o contraste com a densa estreita marcado como não informativo (corrigido em 07/12; a leitura não muda, porque o IC contra a reinicialização inclui zero nas duas rodadas). As 75 linhas de contraste são iguais em `confirmatorios.csv` e `confirmatorios_ruido_fixo.csv`. Posicionamento: só há um arquivo agregado, portanto a igualdade não é afirmada aqui.
+- H4: **3 de 50 pontos mudam de categoria do IC**, sempre passando por um IC que inclui zero. Em outros **4**, todos na rodada 5 (Bioresponse +50%, electricity +50% e +100%, house_16H +50%), a média de D troca de sinal entre os esquemas, com o IC incluindo zero nos dois (coluna `media_trocou_sinal` em `sensibilidade_H4.csv`). Os dois esquemas compartilham partições e condições, então a concordância não é uma replicação independente. Mudanças de categoria:
   - MagicTelescope 100%, r5: 0 (semente) × − (fixo), D ≈ −0,2 / −0,6 pp.
   - house_16H 100%, r10 e r15: + (semente) × 0 (fixo), D +1,0 / +0,7 e +0,5 / +0,2 pp.
 - As médias de D variam ≤ 1,5 pp entre os esquemas (maior: Bioresponse 100% r21, −4,0 × −2,4).

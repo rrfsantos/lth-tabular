@@ -33,7 +33,7 @@ Bioresponse. Na comparação exploratória com a máscara aleatória (ruído por
 contagem descritiva), a evidência foi favorável à estrutura da poda em 4, contrária em 14, inconclusiva em 26 e não
 avaliável em 6; isso não demonstra equivalência nem que a robustez decorra da conectividade esparsa
 ([nota](docs/decisoes/2026-11-25_limites_interpretativos_robustez.md)). Entre o ruído fixo e o ruído sorteado por
-semente, 3 de 50 pontos da H4 mudam de categoria e nenhum inverte o sinal. A poda não reduz a energia do treino (≈ 1 Wh por treino em qualquer rodada).
+semente, 3 de 50 pontos da H4 mudam de categoria do IC (e em outros 4, na rodada 5, a média troca de sinal com IC incluindo zero). A poda não reduz a energia do treino (≈ 1 Wh por treino em qualquer rodada).
 
 ## Matriz definitiva (v4.2)
 
@@ -71,7 +71,7 @@ src/lth/            biblioteca
   data.py           carga dos conjuntos e divisão do protocolo do benchmark
   models.py         MLP com inicialização Glorot gaussiana
   masks.py          máscaras: criar, aplicar, podar por magnitude, sortear, salvar
-  train.py          treino com máscara, early stopping pela validação e registro de custo
+  train.py          treino com máscara, melhor checkpoint de validação e registro de custo
   pruning/          poda iterativa (imp.py), controles, máscara aleatória; one-shot e SNIP (H5)
   baselines.py      XGBoost, Random Forest e MLP densa estreita
   selecao.py        escolha da taxa de aprendizado por conjunto

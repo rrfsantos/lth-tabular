@@ -26,3 +26,7 @@ Nos níveis com ruído (+50% e +100%), a semente do ruído passa a ser a semente
 - É um desvio do protocolo decidido depois do teste de 15/11, por sugestão do orientador, sem mudança de critério. Entra na tabela de desvios do relatório.
 - A H4 com ruído por semente passa a ser a análise principal; a da matriz v4.2 (ruído fixo) fica como análise de sensibilidade.
 - A H1 (sem ruído) não é afetada.
+
+---
+
+**Correção de 07/12/2026** ([registro](2026-12-07_parecer_metodologico.md)). A frase "os três níveis e todos os modelos continuam usando as mesmas colunas" é imprecisa quanto aos níveis: dentro de cada semente e de cada nível, todos os modelos usam as mesmas colunas, mas as colunas de +50% não são um subconjunto das de +100%, porque `standard_normal((n_linhas, n_ruido))` gera realizações diferentes para larguras diferentes. O pareamento entre métodos continua valendo em cada nível; a progressão entre níveis mistura quantidade e realização do ruído.
