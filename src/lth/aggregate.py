@@ -147,6 +147,18 @@ def contrastes_confirmatorios(avaliacoes):
     return pd.DataFrame(saida)
 
 
+CONTRASTES_H1 = {"bilhete - reinicialização", "bilhete - máscara aleatória", "bilhete - densa estreita (parâmetros)"}
+
+
+def _conferir_grupo_h1(g, conjunto, rodada):
+    # Revisão de código de 08/12: com um controle ausente ou repetido, a leitura poderia sair "apoiada" com
+    # menos de três contrastes (por exemplo, numa cópia parcial dos resultados). Exige os três, uma vez cada.
+    nomes = g["contraste"]
+    if nomes.duplicated().any() or set(nomes) != CONTRASTES_H1:
+        raise ValueError(f"H1 em {conjunto}, rodada {rodada}: esperados os três contrastes {sorted(CONTRASTES_H1)}, "
+                         f"encontrados {sorted(nomes)}")
+
+
 def leitura_h1(conf, incluir_nao_informativos=False):
     # Leitura da H1 por (conjunto, rodada): apoiada quando o IC 95% inteiro fica acima de zero nos TRÊS
     # controles (decisão de 11/11). Contrastes não informativos (densa degenerada, nota de 14/11) ficam de
@@ -154,6 +166,7 @@ def leitura_h1(conf, incluir_nao_informativos=False):
     h1 = conf[conf["hipotese"] == "H1"]
     saida = []
     for (conjunto, rodada), g in h1.groupby(["conjunto", "rodada"]):
+        _conferir_grupo_h1(g, conjunto, rodada)
         validos = g if incluir_nao_informativos else g[~g["nao_informativo"]]
         acima = validos.set_index("contraste")["ic_inf"] > 0
         n_fora = len(g) - len(validos)

@@ -101,3 +101,13 @@ def test_aviso_sem_larguras():
     # Parecer de 07/12: contrastes sem anexar_larguras não podem passar em silêncio.
     with pytest.warns(UserWarning, match="anexar_larguras"):
         contrastes_confirmatorios(avaliacoes_sinteticas())
+
+
+def test_leitura_h1_exige_os_tres_controles():
+    # Revisão de código de 08/12: um grupo com só um contraste não pode sair "apoiada".
+    conf = pd.DataFrame([{"conjunto": "x", "hipotese": "H1", "rodada": 5, "nivel": 0.0,
+                          "contraste": "bilhete - reinicialização", "ic_inf": 0.01, "ic_sup": 0.02,
+                          "nao_informativo": False}])
+    with pytest.raises(ValueError, match="três contrastes"):
+        leitura_h1(conf)
+

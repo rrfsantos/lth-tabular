@@ -166,6 +166,19 @@ treinos comparados; não se afirma igualdade de pesos, de máscaras nem entre eq
 | Contrastes da repetição | `results/agregacao_energia_v4_2/` e `docs/resultados/contrastes_v4_2.md` (commit 3e7913f) |
 | Diagnóstico da taxa | `results/optuna_taxa/` |
 
+**Versão do PyTorch e checkpoints.** A matriz foi gerada com PyTorch 2.5.0 (CUDA 12.4), registrado em `results/matriz_hardware.json`. Essa versão está entre as afetadas pela [CVE-2025-32434](https://github.com/pytorch/pytorch/security/advisories/GHSA-53q9-r3pm-6pq6), que permite executar código ao carregar um arquivo `.pt` malicioso mesmo com `weights_only=True`. O projeto só carrega os checkpoints que ele mesmo gravou, conferidos por SHA-256; não carregue `.pt` de terceiros com essa versão. Para outro uso, prefira PyTorch 2.6.0 ou mais recente, sabendo que trocar a versão pode mudar os valores numéricos em relação à matriz.
+
+## Limitações de engenharia conhecidas
+
+Levantadas na revisão de código de 08/12/2026. Nenhuma altera os resultados atuais; ficam para quem for rodar experimentos novos. Correções em `masks.py`, `train.py`, `baselines.py` ou `avaliacao.py` mudam as assinaturas e impedem a reverificação dos resultados gravados, por isso não foram feitas antes da entrega.
+
+- **Árvores no teste:** o reajuste de uma árvore é avaliado no teste mesmo quando a acurácia de validação não confere; a divergência só fica registrada em `validacao_confere`. Nos 300 reajustes gravados, 1 divergiu (Random Forest, MiniBooNE, semente 1, sem ruído, 1 exemplo em 6.570), e nessa semente a melhor árvore foi o XGBoost.
+- **Assinatura da avaliação:** não inclui a taxa nem a arquitetura; para reavaliar depois de mudar o treino, o JSON de avaliação antigo precisa sair da pasta (mover, não reaproveitar).
+- **Retomada e escrita:** o executor considera um treino pronto pela presença dos JSONs, não dos checkpoints; `hashes.json` e os resumos não são gravados de forma atômica; a grade do Optuna não se completa se a carga for interrompida no meio.
+- **Poda com empates:** `podar_por_magnitude` remove todos os pesos iguais ao limiar. Nos 1.950 treinos da poda gravados, o número de pesos restantes confere com a regra de arredondamento em todos, ou seja, não houve empate.
+- **Energia:** a medição troca funções do executor em tempo de importação; numa retomada em que só falte a busca de árvores, o rótulo do experimento pode vir do trabalho anterior.
+- **Agregação:** `leitura_h1` exige os três contrastes em cada grupo (desde 08/12); a fração da distância fechada até as árvores pode dar infinito se a MLP densa e a melhor árvore empatarem no teste (não ocorreu nos CSVs atuais).
+
 ## Regras do protocolo
 
 - Todas as escolhas (taxa de aprendizado, rodada do bilhete, hiperparâmetros das árvores) usam só a validação.
