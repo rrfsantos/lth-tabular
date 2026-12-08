@@ -51,6 +51,6 @@ r5: IC cruza zero em todos.
 - H4: **3 de 50 pontos mudam de categoria do IC**, sempre passando por um IC que inclui zero. Em outros **4**, todos na rodada 5 (Bioresponse +50%, electricity +50% e +100%, house_16H +50%), a média de D troca de sinal entre os esquemas, com o IC incluindo zero nos dois (coluna `media_trocou_sinal` em `sensibilidade_H4.csv`). Os dois esquemas compartilham partições e condições, então a concordância não é uma replicação independente. Mudanças de categoria:
   - MagicTelescope 100%, r5: 0 (semente) × − (fixo), D ≈ −0,2 / −0,6 pp.
   - house_16H 100%, r10 e r15: + (semente) × 0 (fixo), D +1,0 / +0,7 e +0,5 / +0,2 pp.
-- As médias de D variam ≤ 1,5 pp entre os esquemas (maior: Bioresponse 100% r21, −4,0 × −2,4).
+- As médias de D variam até 2,0 pp entre os esquemas (maior: Bioresponse 100% r10, −3,0 × −1,0; depois Bioresponse 100% r21, −4,0 × −2,4). Corrigido em 08/12: a versão anterior dizia ≤ 1,5 pp.
 - Exploratórios: contagens próximas nos dois esquemas (D bilhete − D máscara, acima / inclui zero / abaixo: 4/26/14 por semente e 2/26/16 fixo), com mudança em quais combinações são favoráveis.
 - Conclusão: a leitura da H4 (4/5 conjuntos, Bioresponse invertido) não muda com o sorteio do ruído. Ruído por semente é a análise principal; ruído fixo vai como sensibilidade.
