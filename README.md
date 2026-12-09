@@ -196,3 +196,14 @@ Levantadas na revisão de código de 08/12/2026. Nenhuma altera os resultados at
 - Bluteau, R.; Gras, R.; Innes, Z.; Paulin, M. Lottery Ticket Structured Node Pruning for Tabular Datasets. MAKE, 2022.
 - Edelman, B. L.; Goel, S.; Kakade, S.; Malach, E.; Zhang, C. Pareto Frontiers in Deep Feature Learning: Data,
   Compute, Width, and Luck. NeurIPS, 2023.
+
+## Licença
+
+- **Código** (`src/`, `scripts/`, `tests/` e o código dos notebooks): licença MIT, no arquivo [`LICENSE`](LICENSE).
+- **Textos, figuras e resultados** (`docs/`, `paper/`, `results/` e as saídas dos notebooks): Creative Commons
+  Atribuição 4.0 Internacional ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br)).
+- **Dados:** os conjuntos de dados não fazem parte do repositório. São baixados do OpenML e seguem as condições de
+  uso de cada conjunto nessa plataforma.
+
+Autores: Renata Santos, Mateus Rangel e Lucas Lenz (UNIRIO, 2026). A licença foi acrescentada em 09/12/2026, depois
+da tag de entrega `entrega-2026-12-20`; o código e os resultados são os mesmos dessa tag.
