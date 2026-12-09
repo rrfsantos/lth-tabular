@@ -143,8 +143,9 @@ Continuam em aberto para o relatório (15/12): usar a síntese sugerida no parec
 - **Nova data de entrega:** relatório no Moodle em 20/12/2026 (antes 15/12); apresentação em 22/12/2026. A menção a 15/12
   na seção 5 fica como registro da data daquele momento.
 - **Manuscrito (Overleaf):** as oito seções do modelo do enunciado estão escritas, com resumo, abstract, autores, revisão
-  editorial, Tabela 3 reorganizada e figuras H1 e H4 da execução `energia_v4_2`; compila sem erros. Os itens em aberto da
-  seção 5 foram tratados no texto, exceto Edelman et al., que não entrou na bibliografia.
+  editorial, Tabela 3 reorganizada e figuras H1 e H4 da execução `energia_v4_2`; compila sem erros. Dos itens em aberto
+  da seção 5: as acurácias absolutas aparecem ao lado de D (Tabela de acurácias da seção 7) e as seções estão escritas;
+  Edelman et al. não entrou na bibliografia; o uso da síntese sugerida no parecer não foi conferido.
 - **Repositório:** `4e112ab` (análise exploratória), `a3d3036` (script e figuras de energia) e `209c744` (dois testes da
   auditoria: reset para theta0 e pesos da reinicialização; 105 testes passando).
 - **Congelamento:** a tag `entrega-2026-12-15` (no `a3d3036`) foi substituída pela `entrega-2026-12-20`, no commit que
