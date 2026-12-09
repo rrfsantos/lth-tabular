@@ -137,3 +137,15 @@ bibliografia; rótulo "conectividade esparsa" no código da célula 14 do notebo
 Aplicado em 07/12 ([registro](docs/decisoes/2026-12-07_parecer_metodologico.md)): marcas de densa degenerada nas tabelas, ruído não aninhado entre níveis, frases de sinal, "melhor checkpoint de validação" e frase da energia.
 
 Continuam em aberto para o relatório (15/12): usar a síntese sugerida no parecer; mostrar acurácias absolutas ao lado de D na H4; seções do manuscrito ainda vazias; Edelman et al. na bibliografia.
+
+## 6. Situação em 09/12/2026
+
+- **Nova data de entrega:** relatório no Moodle em 20/12/2026 (antes 15/12); apresentação em 22/12/2026. A menção a 15/12
+  na seção 5 fica como registro da data daquele momento.
+- **Manuscrito (Overleaf):** as oito seções do modelo do enunciado estão escritas, com resumo, abstract, autores, revisão
+  editorial, Tabela 3 reorganizada e figuras H1 e H4 da execução `energia_v4_2`; compila sem erros. Os itens em aberto da
+  seção 5 foram tratados no texto, exceto Edelman et al., que não entrou na bibliografia.
+- **Repositório:** `4e112ab` (análise exploratória), `a3d3036` (script e figuras de energia) e `209c744` (dois testes da
+  auditoria: reset para theta0 e pesos da reinicialização; 105 testes passando).
+- **Congelamento:** a tag `entrega-2026-12-15` (no `a3d3036`) foi substituída pela `entrega-2026-12-20`, no commit que
+  registra esta seção, para incluir os testes; a seção 6 do relatório cita a tag nova.

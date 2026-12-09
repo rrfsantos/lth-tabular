@@ -1,7 +1,7 @@
 # lth-tabular
 
 Projeto final de Deep Learning: a hipótese do bilhete de loteria (Frankle e Carbin, 2019) em MLPs para dados
-tabulares, nos conjuntos do benchmark de Grinsztajn et al. (2022). Entrega: 15/12/2026.
+tabulares, nos conjuntos do benchmark de Grinsztajn et al. (2022). Entrega: 20/12/2026.
 
 A matriz definitiva (v4.2) rodou de 12 a 15/11/2026 e o teste foi calculado uma única vez, em 15/11, depois de
 congeladas as escolhas. Metodologia, resultados e discussão estão em

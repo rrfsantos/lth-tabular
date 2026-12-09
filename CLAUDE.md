@@ -3,7 +3,7 @@
 Orientações para o Claude Code neste repositório. Responda em português do Brasil.
 
 Projeto final de Deep Learning (Mestrado em Informática, UNIRIO): a hipótese do bilhete de loteria (Frankle e Carbin,
-2019) em MLPs para dados tabulares, nos conjuntos do benchmark de Grinsztajn et al. (2022). **Entrega: 15/12/2026.**
+2019) em MLPs para dados tabulares, nos conjuntos do benchmark de Grinsztajn et al. (2022). **Entrega: 20/12/2026; apresentação em 22/12/2026.**
 
 Este arquivo traz orientações permanentes. O que muda com o tempo (pendências, estado do Git, conclusões do momento)
 fica em [`PENDENCIAS.md`](PENDENCIAS.md), com a data do diagnóstico.
