@@ -28,8 +28,9 @@ Ordem: densa estreita / máscara aleatória / reinicialização. ⁿ: contraste 
 
 r5: IC cruza zero em todos.
 
-- H4 apoiada em 4/5 conjuntos a partir de r15–r21, crescendo com a esparsidade e com o nível de ruído.
-- Bioresponse inverte (D < 0 a partir de r10): a poda amplifica o dano do ruído (419 atributos reais, n pequeno).
+- H4 apoiada em 4/5 conjuntos: no electricity e no house_16H a partir da r10 (no house_16H, com +50%, o IC da r15 inclui zero) e no MagicTelescope e no MiniBooNE a partir da r15. O D cresce com a esparsidade no electricity, no MagicTelescope e no MiniBooNE; no house_16H, cai na r15 antes de voltar a subir. Em 15 dos 16 pares de níveis desses quatro conjuntos (r10 a r25), D é maior com +100% que com +50% (exceção: electricity r10).
+- Bioresponse: contrária a partir da r10 (IC de D abaixo de zero), isto é, o bilhete perdeu mais acurácia com o ruído que a MLP densa. A alta dimensionalidade relativa (419 atributos para 2.404 linhas de treino) é hipótese, não causa testada.
+- Corrigido em 09/12: a versão anterior dizia "a partir de r15–r21, crescendo com a esparsidade e com o nível de ruído" e "a poda amplifica o dano do ruído". A primeira frase não batia com `confirmatorios.csv` nem com a tabela acima; a segunda era uma leitura causal que a nota de 25/11 não permite.
 
 ## Exploratório — bilhete × máscara aleatória sob ruído
 - D da reinicialização (mesma máscara, outros pesos iniciais) tem magnitude parecida com o D do bilhete (electricity r15: +2,2 vs +2,1).

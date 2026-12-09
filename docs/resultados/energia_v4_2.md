@@ -40,7 +40,7 @@ Só valores já gravados, na mesma máquina (RTX 4060 Laptop, PyTorch 2.5.0, CUD
 - O estudo mede o custo do treino e da busca executados; ganhos de inferência esparsa exigiriam medição própria.
 - A densa estreita gasta 22% menos (0,77 Wh), caindo de 0,85 (r5) para 0,74 Wh (r25); o ganho é limitado porque a GPU fica subutilizada (overhead fixo).
 - XGBoost, com a busca de 20 tentativas, gasta 0,27 Wh: ~3,7× menos que um único treino de MLP.
-- O ruído só aumenta a energia no Bioresponse (0,96 → 1,04 → 1,16 Wh; 419 → 838 atributos); nos demais fica estável.
+- O ruído aumenta a energia por treino sobretudo no Bioresponse (0,96 → 1,04 → 1,16 Wh; 419 → 838 atributos) e, em menor grau, no MiniBooNE (0,94 → 0,97 → 0,99 Wh, cerca de 5%); nos outros três conjuntos, a variação fica em até 0,02 Wh. Corrigido em 09/12: a versão anterior dizia que só o Bioresponse aumentava (fonte: `results/energia/resumo_por_conjunto_e_ruido.csv`).
 
 ## Composição da potência (limitação)
 Potência média ~39,7 W por treino: GPU 15,9 W medida por NVML (~40%); CPU ~3,2 W e RAM ~20 W estimadas pelo CodeCarbon (~60%). Os números absolutos dependem dessas estimativas. Como a RAM entra como potência constante e a CPU é estimada, cerca de 60% da energia de cada treino é, na prática, proporcional à duração; as diferenças entre métodos refletem sobretudo a duração do treino e a potência medida da GPU. Não se supõe que o erro dessas estimativas se cancele entre os métodos.
