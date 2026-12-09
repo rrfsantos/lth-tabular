@@ -152,3 +152,34 @@ def test_controle_religado_usa_so_neuronios_do_bilhete(tmp_path):
         assert not (rel[k].bool().any(0) & ~m[k].bool().any(0)).any()   # nenhuma coluna nova
     r = rodar_controle(cfg, d, "religada", raiz=tmp_path, rodadas=[2], **SILENCIO)[0]
     assert r["metodo"] == "religada" and r["Pm"] == pytest.approx(rodar_imp(cfg, d, raiz=tmp_path, **SILENCIO)[2]["Pm"])
+
+
+# ------------------------------------------------------------------ auditoria de 09/12: pesos da reinicialização
+def test_reinicializacao_treina_com_pesos_novos_e_mascara_do_bilhete(tmp_path, monkeypatch):
+    # O controle de reinicialização entra no treino com a máscara do bilhete e com os pesos de
+    # nova_rede(semente_controle), diferentes de theta_0.
+    import lth.pruning.controles as controles
+
+    d, cfg = dados_sinteticos(), config_pequena()
+    rodar_imp(cfg, d, raiz=tmp_path, log=lambda *_: None)
+    entradas, ocultas = d["X_treino"].shape[1], tuple(cfg["modelo"]["ocultas"])
+    theta0 = nova_rede(entradas, ocultas, d["n_classes"], semente=cfg["semente"]).state_dict()
+    vistos = []
+    treinar_original = controles.treinar
+
+    def espiao(rede, mascara, *a, **k):
+        vistos.append(({n: t.detach().clone() for n, t in rede.state_dict().items()},
+                       {n: m.detach().clone() for n, m in mascara.items()}))
+        return treinar_original(rede, mascara, *a, **k)
+
+    monkeypatch.setattr(controles, "treinar", espiao)
+    rodar_controle(cfg, d, "reinicializacao", raiz=tmp_path, rodadas=[1, 2], log=lambda *_: None)
+    _, ck = pastas(cfg, tmp_path)
+    assert len(vistos) == 2
+    for r, (estado, mascara) in zip([1, 2], vistos):
+        s_ctrl = controles.semente_controle("reinicializacao", cfg["semente"], r)
+        esperado = nova_rede(entradas, ocultas, d["n_classes"], semente=s_ctrl).state_dict()
+        assert all(torch.equal(estado[n], esperado[n]) for n in esperado)
+        assert not torch.equal(estado["rede.0.weight"], theta0["rede.0.weight"])
+        bilhete = carregar_mascara(ck / f"mascara_{r:02d}.pt")
+        assert all(torch.equal(mascara[n], bilhete[n]) for n in bilhete)

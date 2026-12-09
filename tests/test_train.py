@@ -120,3 +120,27 @@ def test_neuronios_inativos_por_camada():
     _, resumo, _ = treinar(rede, m, d, cfg)
     assert len(resumo["neuronios_inativos"]) == 2
     assert all(0 <= f <= 1 for f in resumo["neuronios_inativos"])
+
+
+# ------------------------------------------------------------------ auditoria de 09/12: reset dentro da poda iterativa
+def test_imp_comeca_cada_rodada_em_theta0(tmp_path, monkeypatch):
+    # Toda rodada da poda iterativa entra no treino com os pesos de theta_0 (antes da máscara),
+    # e não com os pesos finais da rodada anterior.
+    import lth.pruning.imp as imp
+
+    d, cfg = dados_sinteticos(), config_pequena()
+    theta0 = nova_rede(d["X_treino"].shape[1], tuple(cfg["modelo"]["ocultas"]), d["n_classes"],
+                       semente=cfg["semente"]).state_dict()
+    entradas = []
+    treinar_original = imp.treinar
+
+    def espiao(rede, mascara, *a, **k):
+        entradas.append({n: t.detach().clone() for n, t in rede.state_dict().items()})
+        return treinar_original(rede, mascara, *a, **k)
+
+    monkeypatch.setattr(imp, "treinar", espiao)
+    imp.rodar_imp(cfg, d, raiz=tmp_path, log=lambda *_: None)
+    assert len(entradas) == cfg["poda"]["rodadas"] + 1
+    for estado in entradas:
+        for n, t in theta0.items():
+            assert torch.equal(estado[n], t), n
